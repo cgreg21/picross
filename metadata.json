@@ -1,0 +1,6 @@
+{
+  "name": "Kurogrid — Picross Générateur",
+  "description": "Jeu de Picross (Nonogramme) généré automatiquement avec choix de la taille de grille et de la difficulté, solveur logique garanti et statistiques locales.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

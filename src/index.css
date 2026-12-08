@@ -1,0 +1,176 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Pixelify Sans", ui-monospace, monospace;
+  --font-sans: "Pixelify Sans", ui-monospace, monospace;
+  --font-mono: "Chakra Petch", ui-monospace, monospace;
+}
+
+@layer base {
+  html {
+    overscroll-behavior-y: contain;
+    -webkit-tap-highlight-color: transparent;
+    color-scheme: dark;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.5;
+    letter-spacing: 0.01em;
+    background-color: #0B0E14;
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% 0%, rgba(245, 158, 11, 0.1), transparent 70%),
+      linear-gradient(rgba(11, 14, 20, 0.8), rgba(11, 14, 20, 0.9)),
+      url('/src/assets/images/dwarf_obsidian_masonry_1796727325016.png');
+    background-size: 100% 100%, 100% 100%, 160px 160px;
+    background-repeat: no-repeat, no-repeat, repeat;
+    image-rendering: pixelated;
+    color: #F1F5F9;
+    touch-action: manipulation;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+    letter-spacing: 0.02em;
+  }
+
+  button {
+    touch-action: manipulation;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.pixelated {
+  image-rendering: pixelated;
+}
+
+.dwarf-frieze-strip {
+  background-image: url('/src/assets/images/dwarf_runic_frieze_border_1796727326034.png');
+  background-size: auto 100%;
+  background-repeat: repeat-x;
+  background-position: center;
+  image-rendering: pixelated;
+}
+
+.nine-slice-panel {
+  background-color: #141A26;
+  border: 14px solid transparent;
+  border-image-source: url('/src/assets/images/dwarf_9slice_stone_panel_1796727660314.png');
+  border-image-slice: 248 fill;
+  border-image-repeat: round;
+  image-rendering: pixelated;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+}
+
+.nine-slice-board {
+  background-color: #131823;
+  border: 10px solid transparent;
+  border-image-source: url('/src/assets/images/dwarf_9slice_stone_panel_1796727660314.png');
+  border-image-slice: 248 fill;
+  border-image-repeat: round;
+  image-rendering: pixelated;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+}
+
+@media (min-width: 640px) {
+  .nine-slice-board {
+    border-width: 14px;
+  }
+}
+
+.nine-slice-btn-iron {
+  background-color: #161E2E;
+  border: 6px solid transparent;
+  border-image-source: url('/src/assets/images/dwarf_9slice_iron_btn_1796727660347.png');
+  border-image-slice: 144 fill;
+  border-image-repeat: stretch;
+  image-rendering: pixelated;
+  box-shadow: 0 2px 0 #0B0E14;
+}
+
+.nine-slice-btn-active {
+  background-color: #2E1D07;
+  border: 6px solid transparent;
+  border-image-source: url('/src/assets/images/dwarf_9slice_bronze_active_1796727660717.png');
+  border-image-slice: 216 fill;
+  border-image-repeat: stretch;
+  image-rendering: pixelated;
+  box-shadow: 0 2px 0 #0B0E14;
+}
+
+.nine-slice-tab-active {
+  background-color: #2E1D07;
+  border: 5px solid transparent;
+  border-image-source: url('/src/assets/images/dwarf_9slice_bronze_active_1796727660717.png');
+  border-image-slice: 216 fill;
+  border-image-repeat: stretch;
+  image-rendering: pixelated;
+}
+
+.nine-slice-btn-gold {
+  background-color: #F59E0B;
+  border: 6px solid transparent;
+  border-image-source: url('/src/assets/images/dwarf_9slice_gold_cta_1796727662098.png');
+  border-image-slice: 144 fill;
+  border-image-repeat: stretch;
+  image-rendering: pixelated;
+  box-shadow: 0 2px 0 #0B0E14;
+}
+
+.pixel-gauge-ticks {
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent,
+    transparent 12px,
+    rgba(11, 14, 20, 0.5) 12px,
+    rgba(11, 14, 20, 0.5) 14px
+  );
+}
+
+@keyframes cell-pop {
+  0% {
+    transform: scale(0.84);
+  }
+  70% {
+    transform: scale(1.04);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes cell-shake {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-3px);
+  }
+  75% {
+    transform: translateX(3px);
+  }
+}
+
+.animate-cell-pop {
+  animation: cell-pop 140ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-cell-shake {
+  animation: cell-shake 180ms ease-in-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-cell-pop,
+  .animate-cell-shake {
+    animation: none;
+  }
+}
