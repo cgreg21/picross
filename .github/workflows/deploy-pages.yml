@@ -33,6 +33,11 @@ jobs:
       - name: Type-check
         run: npm run lint
 
+      - name: Stamp service worker build ID
+        run: |
+          grep -q '__KUROGRID_BUILD_ID__' public/sw.js
+          sed -i "s/__KUROGRID_BUILD_ID__/${GITHUB_SHA}/g" public/sw.js
+
       - name: Build
         run: npm run build
 

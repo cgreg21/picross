@@ -49,6 +49,43 @@
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
+.dwarf-app-shell {
+  padding-top: calc(3.5rem + env(safe-area-inset-top, 0px));
+}
+
+.dwarf-app-header {
+  height: calc(3.5rem + env(safe-area-inset-top, 0px));
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.dwarf-pwa-update-banner {
+  position: fixed;
+  z-index: 45;
+  right: 0.75rem;
+  bottom: calc(9rem + env(safe-area-inset-bottom, 0px));
+  left: 0.75rem;
+  max-width: 32rem;
+  margin-inline: auto;
+}
+
+@media (min-width: 640px) {
+  .dwarf-app-shell {
+    padding-top: calc(4rem + env(safe-area-inset-top, 0px));
+  }
+
+  .dwarf-app-header {
+    height: calc(4rem + env(safe-area-inset-top, 0px));
+  }
+}
+
+@media (min-width: 1024px) {
+  .dwarf-pwa-update-banner {
+    right: 1.5rem;
+    bottom: 1.5rem;
+    left: auto;
+  }
+}
+
 .pixelated {
   image-rendering: pixelated;
 }

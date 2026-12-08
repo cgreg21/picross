@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kurogrid-pwa-v1';
+const CACHE_NAME = 'kurogrid-pwa-__KUROGRID_BUILD_ID__';
 const APP_SCOPE = new URL(self.registration.scope);
 const APP_ENTRY = new URL('./', APP_SCOPE).href;
 const APP_FILES = [
@@ -15,7 +15,6 @@ self.addEventListener('install', (event) => {
     caches
       .open(CACHE_NAME)
       .then((cache) => cache.addAll(APP_FILES))
-      .then(() => self.skipWaiting())
   );
 });
 
@@ -35,6 +34,11 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('message', (event) => {
+  if (event.data?.type === 'SKIP_WAITING') {
+    event.waitUntil(self.skipWaiting());
+    return;
+  }
+
   if (event.data?.type !== 'CACHE_ASSETS' || !Array.isArray(event.data.urls)) {
     return;
   }

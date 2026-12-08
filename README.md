@@ -17,8 +17,12 @@ Lancer l'application avec `npm run dev`, vérifier les types avec `npm run lint`
 et construire la version de production avec `npm run build`.
 
 L'application est installable comme PWA et met en cache son interface et les
-ressources déjà consultées pour une reprise hors ligne. Le workflow
+ressources déjà consultées pour une reprise hors ligne. Elle vérifie les mises à
+jour au lancement et au retour au premier plan, puis propose de recharger quand
+la nouvelle version est prête. Le workflow
 `.github/workflows/deploy-pages.yml` publie automatiquement `main` sur GitHub
 Pages. Dans les paramètres du dépôt, choisir **Settings → Pages → GitHub Actions**.
-Le chemin du projet est déduit de `GITHUB_REPOSITORY`; définir `VITE_BASE_PATH`
-uniquement si le site utilise un domaine personnalisé ou un chemin différent.
+Il marque le service worker avec le SHA du commit pour que chaque déploiement
+soit détecté. Le chemin du projet est déduit de `GITHUB_REPOSITORY`; définir
+`VITE_BASE_PATH` uniquement si le site utilise un domaine personnalisé ou un
+chemin différent.

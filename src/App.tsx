@@ -53,6 +53,10 @@ import {
   saveCampaignProfile,
   savePreferences,
 } from './utils/storage';
+import {
+  PWA_SKIP_WAITING_MESSAGE,
+  PWA_UPDATE_READY_EVENT,
+} from './utils/pwaUpdates';
 
 type MobileTab = 'play' | 'new' | 'campaign' | 'stats' | 'settings';
 
@@ -136,8 +140,11 @@ export default function App() {
     key: number;
   } | null>(null);
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
+  const [waitingServiceWorker, setWaitingServiceWorker] =
+    useState<ServiceWorker | null>(null);
 
   const victoryTimeoutRef = useRef<number | null>(null);
+  const dismissedUpdateWorkerRef = useRef<ServiceWorker | null>(null);
 
   const toggleSound = useCallback(() => {
     const nextEnabled = !soundEnabled;
@@ -146,6 +153,15 @@ export default function App() {
     setSoundEnabled(nextEnabled);
   }, [soundEnabled]);
 
+  const applyPwaUpdate = useCallback(() => {
+    waitingServiceWorker?.postMessage({ type: PWA_SKIP_WAITING_MESSAGE });
+  }, [waitingServiceWorker]);
+
+  const dismissPwaUpdate = useCallback(() => {
+    dismissedUpdateWorkerRef.current = waitingServiceWorker;
+    setWaitingServiceWorker(null);
+  }, [waitingServiceWorker]);
+
   useEffect(() => {
     const unlockAudio = () => soundEngine.unlock();
     window.addEventListener('pointerdown', unlockAudio);
@@ -153,6 +169,34 @@ export default function App() {
     return () => {
       window.removeEventListener('pointerdown', unlockAudio);
       window.removeEventListener('keydown', unlockAudio);
+    };
+  }, []);
+
+  useEffect(() => {
+    const showUpdate = (worker: ServiceWorker | null | undefined) => {
+      if (
+        worker &&
+        navigator.serviceWorker.controller &&
+        worker !== dismissedUpdateWorkerRef.current
+      ) {
+        setWaitingServiceWorker(worker);
+      }
+    };
+    const handleUpdateReady = (event: Event) => {
+      showUpdate((event as CustomEvent<ServiceWorker>).detail);
+    };
+
+    window.addEventListener(PWA_UPDATE_READY_EVENT, handleUpdateReady);
+    if ('serviceWorker' in navigator) {
+      void navigator.serviceWorker
+        .getRegistration()
+        .then((registration) => showUpdate(registration?.waiting))
+        .catch((error: unknown) => {
+          console.error('Unable to inspect Kurogrid service worker updates.', error);
+        });
+    }
+    return () => {
+      window.removeEventListener(PWA_UPDATE_READY_EVENT, handleUpdateReady);
     };
   }, []);
 
@@ -929,9 +973,9 @@ export default function App() {
   );
 
   return (
-    <div className="min-h-screen flex flex-col pt-14 sm:pt-16 text-[#F1F5F9]">
+    <div className="dwarf-app-shell min-h-screen flex flex-col text-[#F1F5F9]">
       {/* Fixed App Header */}
-      <header className="fixed top-0 left-0 right-0 z-40 h-14 sm:h-16 bg-[#121722]/95 backdrop-blur-md flex flex-col">
+      <header className="dwarf-app-header fixed top-0 left-0 right-0 z-40 bg-[#121722]/95 backdrop-blur-md flex flex-col">
         <div className="max-w-6xl w-full mx-auto px-4 sm:px-8 flex-1 flex items-center justify-between gap-4 sm:gap-8">
           <a
             href="#top"
@@ -1296,6 +1340,47 @@ export default function App() {
           </div>
         </nav>
       </div>
+
+      {waitingServiceWorker && (
+        <div
+          className="dwarf-pwa-update-banner p-3 sm:p-4 nine-slice-panel"
+          role="region"
+          aria-label="Mise à jour de Kurogrid"
+          aria-live="polite"
+        >
+          <div className="flex items-start gap-3">
+            <PixelSprite
+              src={PIXEL_ASSETS.scroll}
+              alt=""
+              className="dwarf-icon-sprite w-8 h-8 shrink-0"
+            />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-bold text-[#FDE68A]">
+                Une mise à jour est prête
+              </p>
+              <p className="mt-1 text-xs text-[#CBD5E1]">
+                Le rechargement réinitialisera la grille en cours.
+              </p>
+            </div>
+          </div>
+          <div className="mt-3 flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={dismissPwaUpdate}
+              className="min-h-11 px-3 text-xs font-semibold text-[#CBD5E1] hover:text-white"
+            >
+              Plus tard
+            </button>
+            <button
+              type="button"
+              onClick={applyPwaUpdate}
+              className="min-h-11 px-4 text-xs font-bold text-[#1A1208] nine-slice-btn-gold"
+            >
+              Recharger
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Modals */}
       {showVictoryModal && (
