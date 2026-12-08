@@ -16,11 +16,49 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  version:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      sha: ${{ steps.push-version.outputs.sha }}
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Increment patch version
+        run: npm version patch --no-git-tag-version
+
+      - name: Commit and push version
+        id: push-version
+        run: |
+          VERSION="$(node -p "require('./package.json').version")"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json
+          if [ -f package-lock.json ]; then git add package-lock.json; fi
+          git commit -m "chore: bump version to ${VERSION} [skip ci]"
+          git pull --rebase origin main
+          git push origin HEAD:main
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: version
+    if: ${{ !cancelled() && (needs.version.result == 'success' || needs.version.result == 'skipped') }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.version.outputs.sha || github.sha }}
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -36,7 +74,9 @@ jobs:
       - name: Stamp service worker build ID
         run: |
           grep -q '__KUROGRID_BUILD_ID__' public/sw.js
-          sed -i "s/__KUROGRID_BUILD_ID__/${GITHUB_SHA}/g" public/sw.js
+          VERSION="$(node -p "require('./package.json').version")"
+          BUILD_ID="${VERSION}-${GITHUB_SHA}"
+          sed -i "s/__KUROGRID_BUILD_ID__/${BUILD_ID}/g" public/sw.js
 
       - name: Build
         run: npm run build

@@ -26,3 +26,9 @@ Il marque le service worker avec le SHA du commit pour que chaque déploiement
 soit détecté. Le chemin du projet est déduit de `GITHUB_REPOSITORY`; définir
 `VITE_BASE_PATH` uniquement si le site utilise un domaine personnalisé ou un
 chemin différent.
+
+La version affichée près du titre vient du champ `version` de `package.json`.
+Chaque push sur `main` incrémente automatiquement son numéro de correctif; une
+exécution manuelle du workflow conserve la version courante. Le job de version
+utilise le jeton GitHub Actions avec `contents: write`; si son push est refusé,
+vérifier les permissions Actions et les règles de protection de `main`.

@@ -58,6 +58,8 @@ import {
   PWA_UPDATE_READY_EVENT,
 } from './utils/pwaUpdates';
 
+declare const __APP_VERSION__: string;
+
 type MobileTab = 'play' | 'new' | 'campaign' | 'stats' | 'settings';
 
 function getExpeditionPuzzle(floor: number): {
@@ -994,8 +996,11 @@ export default function App() {
               />
             </span>
             <span className="flex flex-col gap-1">
-              <span className="dwarf-wordmark font-display text-lg sm:text-xl font-bold leading-none whitespace-nowrap">
+              <span className="dwarf-wordmark inline-flex items-baseline gap-1 font-display text-lg sm:text-xl font-bold leading-none whitespace-nowrap">
                 Kurogrid
+                <span className="font-mono text-[8px] sm:text-[9px] font-medium tracking-normal text-[#C49A52]">
+                  v{__APP_VERSION__}
+                </span>
               </span>
               <span className="dwarf-brand-subtitle font-mono text-[8px] sm:text-[9px] uppercase leading-none whitespace-nowrap">
                 Picross nain
@@ -1228,7 +1233,7 @@ export default function App() {
       </main>
 
       {/* Fixed Mobile Bottom Dock: Icon-Only Game Controls + Navigation */}
-      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 pb-safe pointer-events-none">
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 pointer-events-none">
         {mobileTab === 'play' && (
           <div className="px-2 pb-2 pointer-events-auto">
             {gameControlDock}
@@ -1236,7 +1241,7 @@ export default function App() {
         )}
         <nav
           aria-label="Navigation mobile"
-          className="bg-[#101520]/95 backdrop-blur-md pointer-events-auto"
+          className="bg-[#101520]/95 backdrop-blur-md pointer-events-auto pb-safe"
         >
           <div
             aria-hidden="true"

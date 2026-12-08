@@ -5,6 +5,11 @@ import path from 'path';
 import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
+  const packageVersion = (
+    JSON.parse(
+      fs.readFileSync(path.resolve(__dirname, 'package.json'), 'utf8')
+    ) as { version: string }
+  ).version;
   const repositoryName = process.env.GITHUB_REPOSITORY?.split('/')[1];
   const base =
     process.env.VITE_BASE_PATH ??
@@ -16,6 +21,9 @@ export default defineConfig(() => {
 
   return {
     base,
+    define: {
+      __APP_VERSION__: JSON.stringify(packageVersion),
+    },
     plugins: [
       react(),
       tailwindcss(),
