@@ -1062,7 +1062,7 @@ export default function App() {
       {/* Mobile Tabbed App Screens (< lg) */}
       <main
         className={`flex-1 lg:hidden w-full max-w-lg mx-auto ${
-          mobileTab === 'play' ? 'pb-36 flex flex-col' : 'pb-20'
+          mobileTab === 'play' ? 'pb-48 flex flex-col' : 'pb-32'
         }`}
       >
         {mobileTab === 'play' && (
