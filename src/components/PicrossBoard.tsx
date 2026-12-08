@@ -102,6 +102,23 @@ const CROSS_RECTS: Array<[number, number, number, number]> = [
   [11, 12, 3, 2],
 ];
 
+const CROSS_RIVET_POINTS: Array<[number, number]> = [
+  [3, 3],
+  [13, 3],
+  [3, 13],
+  [13, 13],
+];
+
+const FILLED_RUNE_RECTS: Array<[number, number, number, number]> = [
+  [7, 1, 2, 2],
+  [5, 3, 6, 2],
+  [3, 5, 10, 2],
+  [5, 7, 6, 2],
+  [7, 9, 2, 2],
+  [7, 11, 2, 4],
+  [5, 14, 6, 2],
+];
+
 const MAX_PARTICLES = 280;
 const GENERATION_ANIMATION_DURATION = 780;
 const VICTORY_ANIMATION_DURATION = 1300;
@@ -366,6 +383,28 @@ export const PicrossBoard: React.FC<PicrossBoardProps> = ({
       // 1. Clear the canvas so the forged-iron texture beneath it remains visible.
       ctx.clearRect(0, 0, width, height);
 
+      const crossMetalGradient = ctx.createLinearGradient(0, 0, width, height);
+      crossMetalGradient.addColorStop(0, '#F1F5F9');
+      crossMetalGradient.addColorStop(0.45, '#94A3B8');
+      crossMetalGradient.addColorStop(0.8, '#475569');
+      crossMetalGradient.addColorStop(1, '#B7792D');
+
+      const errorCrossGradient = ctx.createLinearGradient(0, 0, width, height);
+      errorCrossGradient.addColorStop(0, '#FECACA');
+      errorCrossGradient.addColorStop(0.5, '#F87171');
+      errorCrossGradient.addColorStop(1, '#991B1B');
+
+      const filledGoldGradient = ctx.createLinearGradient(0, 0, width, height);
+      filledGoldGradient.addColorStop(0, '#FDE68A');
+      filledGoldGradient.addColorStop(0.4, '#F59E0B');
+      filledGoldGradient.addColorStop(0.78, '#D97706');
+      filledGoldGradient.addColorStop(1, '#78350F');
+
+      const solvedGreenGradient = ctx.createLinearGradient(0, 0, width, height);
+      solvedGreenGradient.addColorStop(0, '#A7F3D0');
+      solvedGreenGradient.addColorStop(0.45, '#10B981');
+      solvedGreenGradient.addColorStop(1, '#047857');
+
       // 2. Cells (backgrounds, hover states, filled blocks, crossed marks)
       for (let r = 0; r < size; r++) {
         const y = Math.round(r * cellH);
@@ -441,7 +480,7 @@ export const PicrossBoard: React.FC<PicrossBoardProps> = ({
             const bevel = Math.max(1, Math.min(2, Math.floor(tileW / 8)));
 
             // Tile body
-            ctx.fillStyle = solved ? '#10B981' : '#F59E0B';
+            ctx.fillStyle = solved ? solvedGreenGradient : filledGoldGradient;
             ctx.fillRect(tileX, tileY, tileW, tileH);
 
             // Top & Left bright pixel bevel
@@ -453,6 +492,38 @@ export const PicrossBoard: React.FC<PicrossBoardProps> = ({
             ctx.fillStyle = solved ? '#047857' : '#B45309';
             ctx.fillRect(tileX, tileY + tileH - bevel, tileW, bevel);
             ctx.fillRect(tileX + tileW - bevel, tileY, bevel, tileH);
+
+            const frameInset = bevel + 1;
+            ctx.fillStyle = solved
+              ? 'rgba(209, 250, 229, 0.55)'
+              : 'rgba(255, 251, 235, 0.55)';
+            ctx.fillRect(
+              tileX + frameInset,
+              tileY + frameInset,
+              Math.max(0, tileW - frameInset * 2),
+              1
+            );
+            ctx.fillRect(
+              tileX + frameInset,
+              tileY + frameInset,
+              1,
+              Math.max(0, tileH - frameInset * 2)
+            );
+            ctx.fillStyle = solved
+              ? 'rgba(6, 78, 59, 0.55)'
+              : 'rgba(120, 53, 15, 0.55)';
+            ctx.fillRect(
+              tileX + frameInset,
+              tileY + tileH - frameInset - 1,
+              Math.max(0, tileW - frameInset * 2),
+              1
+            );
+            ctx.fillRect(
+              tileX + tileW - frameInset - 1,
+              tileY + frameInset,
+              1,
+              Math.max(0, tileH - frameInset * 2)
+            );
 
             // Top-left specular gleam pixel
             const gleam = Math.max(1, Math.round(tileW * 0.14));
@@ -472,22 +543,198 @@ export const PicrossBoard: React.FC<PicrossBoardProps> = ({
                 glint
               );
             }
+
+            const runeWidth = Math.round(tileW * 0.6);
+            const runeHeight = Math.round(tileH * 0.6);
+            if (Math.min(runeWidth, runeHeight) >= 12) {
+              const runeUnit = Math.min(
+                1,
+                Math.min(runeWidth, runeHeight) / 16
+              );
+              const runeSize = runeUnit * 16;
+              const runeOriginX = Math.round(tileX + (tileW - runeSize) / 2);
+              const runeOriginY = Math.round(tileY + (tileH - runeSize) / 2);
+              const centerX = tileX + tileW / 2;
+              const centerY = tileY + tileH / 2;
+              const sealRadius = Math.min(tileW, tileH) * 0.24;
+              ctx.beginPath();
+              ctx.arc(centerX + 1, centerY + 1, sealRadius + 1, 0, Math.PI * 2);
+              ctx.fillStyle = solved ? '#064E3B' : '#78350F';
+              ctx.fill();
+              ctx.beginPath();
+              ctx.arc(centerX, centerY, sealRadius, 0, Math.PI * 2);
+              ctx.fillStyle = solved ? '#065F46' : '#92400E';
+              ctx.fill();
+              ctx.strokeStyle = solved ? '#6EE7B7' : '#FCD34D';
+              ctx.lineWidth = Math.max(1, runeUnit * 0.7);
+              ctx.stroke();
+              ctx.fillStyle = solved ? '#064E3B' : '#78350F';
+              for (const [rx, ry, rw, rh] of FILLED_RUNE_RECTS) {
+                ctx.fillRect(
+                  runeOriginX + rx * runeUnit + 1,
+                  runeOriginY + ry * runeUnit + 1,
+                  rw * runeUnit,
+                  rh * runeUnit
+                );
+              }
+              ctx.fillStyle = solved ? '#D1FAE5' : '#FDE68A';
+              for (const [rx, ry, rw, rh] of FILLED_RUNE_RECTS) {
+                ctx.fillRect(
+                  runeOriginX + rx * runeUnit,
+                  runeOriginY + ry * runeUnit,
+                  rw * runeUnit,
+                  rh * runeUnit
+                );
+              }
+              ctx.fillStyle = solved ? '#ECFDF5' : '#FFFBEB';
+              ctx.fillRect(
+                runeOriginX + 7 * runeUnit,
+                runeOriginY + 5 * runeUnit,
+                2 * runeUnit,
+                2 * runeUnit
+              );
+
+              const rivetRadius = Math.max(1, tileW * 0.025);
+              const rivetInset = bevel + rivetRadius * 2;
+              const rivetCenters = [
+                [tileX + rivetInset, tileY + rivetInset],
+                [tileX + tileW - rivetInset, tileY + rivetInset],
+                [tileX + rivetInset, tileY + tileH - rivetInset],
+                [tileX + tileW - rivetInset, tileY + tileH - rivetInset],
+              ];
+              ctx.fillStyle = solved ? '#064E3B' : '#78350F';
+              for (const [rivetX, rivetY] of rivetCenters) {
+                ctx.beginPath();
+                ctx.arc(rivetX, rivetY, rivetRadius, 0, Math.PI * 2);
+                ctx.fill();
+              }
+              ctx.fillStyle = solved ? '#D1FAE5' : '#FDE68A';
+              for (const [rivetX, rivetY] of rivetCenters) {
+                ctx.beginPath();
+                ctx.arc(
+                  rivetX - rivetRadius * 0.25,
+                  rivetY - rivetRadius * 0.25,
+                  rivetRadius * 0.42,
+                  0,
+                  Math.PI * 2
+                );
+                ctx.fill();
+              }
+            } else {
+              const centerX = Math.round(tileX + tileW / 2);
+              const centerY = Math.round(tileY + tileH / 2);
+              const spark = Math.max(2, Math.round(Math.min(tileW, tileH) * 0.18));
+              ctx.fillStyle = solved ? '#064E3B' : '#78350F';
+              ctx.fillRect(
+                centerX - spark,
+                centerY - Math.max(1, Math.floor(spark / 2)),
+                spark * 2 + 1,
+                Math.max(1, spark)
+              );
+              ctx.fillRect(
+                centerX - Math.max(1, Math.floor(spark / 2)),
+                centerY - spark,
+                Math.max(1, spark),
+                spark * 2 + 1
+              );
+              ctx.fillStyle = solved ? '#D1FAE5' : '#FDE68A';
+              ctx.fillRect(
+                centerX - Math.max(1, Math.floor(spark / 2)),
+                centerY - Math.max(1, Math.floor(spark / 2)),
+                Math.max(1, spark),
+                Math.max(1, spark)
+              );
+            }
           }
 
           // Crossed Pixel Mark
           if (cell === 'crossed') {
-            const markBox = Math.max(8, Math.round(Math.min(w, h) * 0.56));
+            const markBox = Math.max(8, Math.round(Math.min(w, h) * 0.68));
             const ox = x + (w - markBox) / 2 + shakeX;
             const oy = y + (h - markBox) / 2;
             const unit = markBox / 16;
+            const outline = Math.max(1, Math.round(unit));
 
-            ctx.fillStyle = isError ? '#F87171' : '#64748B';
+            ctx.fillStyle = isError ? '#450A0A' : '#0B0E14';
             for (const [rx, ry, rw, rh] of CROSS_RECTS) {
+              const rectX = Math.round(ox + rx * unit);
+              const rectY = Math.round(oy + ry * unit);
+              const rectW = Math.max(1, Math.round(rw * unit));
+              const rectH = Math.max(1, Math.round(rh * unit));
+              ctx.fillRect(
+                rectX - outline,
+                rectY - outline,
+                rectW + outline * 2,
+                rectH + outline * 2
+              );
+            }
+
+            ctx.fillStyle = isError ? errorCrossGradient : crossMetalGradient;
+            for (const [rx, ry, rw, rh] of CROSS_RECTS) {
+              const rectX = Math.round(ox + rx * unit);
+              const rectY = Math.round(oy + ry * unit);
+              const rectW = Math.max(1, Math.round(rw * unit));
+              const rectH = Math.max(1, Math.round(rh * unit));
+              ctx.fillRect(
+                rectX,
+                rectY,
+                rectW,
+                rectH
+              );
+              ctx.fillStyle = isError
+                ? 'rgba(255, 241, 242, 0.55)'
+                : 'rgba(255, 255, 255, 0.55)';
+              ctx.fillRect(
+                rectX,
+                rectY,
+                rectW,
+                Math.max(1, Math.round(unit * 0.45))
+              );
+              ctx.fillStyle = isError ? errorCrossGradient : crossMetalGradient;
+            }
+
+            const centerX = Math.round(ox + markBox / 2);
+            const centerY = Math.round(oy + markBox / 2);
+            const coreSize = Math.max(2, Math.round(unit * 3));
+            ctx.fillStyle = isError ? '#7F1D1D' : '#78350F';
+            ctx.fillRect(
+              centerX - Math.ceil(coreSize / 2) - 1,
+              centerY - Math.ceil(coreSize / 2) - 1,
+              coreSize + 2,
+              coreSize + 2
+            );
+            ctx.fillStyle = isError ? '#FECACA' : '#FBBF24';
+            ctx.fillRect(
+              centerX - Math.floor(coreSize / 2),
+              centerY - Math.floor(coreSize / 2),
+              coreSize,
+              coreSize
+            );
+            ctx.fillStyle = isError ? '#FEF2F2' : '#FFFBEB';
+            ctx.fillRect(
+              centerX,
+              centerY,
+              Math.max(1, Math.round(unit)),
+              Math.max(1, Math.round(unit))
+            );
+
+            const rivetSize = Math.max(1, Math.round(unit));
+            ctx.fillStyle = isError ? '#7F1D1D' : '#78350F';
+            for (const [rx, ry] of CROSS_RIVET_POINTS) {
               ctx.fillRect(
                 Math.round(ox + rx * unit),
                 Math.round(oy + ry * unit),
-                Math.max(1, Math.round(rw * unit)),
-                Math.max(1, Math.round(rh * unit))
+                rivetSize + 1,
+                rivetSize + 1
+              );
+            }
+            ctx.fillStyle = isError ? '#FECACA' : '#FCD34D';
+            for (const [rx, ry] of CROSS_RIVET_POINTS) {
+              ctx.fillRect(
+                Math.round(ox + rx * unit),
+                Math.round(oy + ry * unit),
+                rivetSize,
+                rivetSize
               );
             }
           }

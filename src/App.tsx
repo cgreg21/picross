@@ -119,6 +119,18 @@ export default function App() {
   const [redoStack, setRedoStack] = useState<CellState[][][]>([]);
 
   const [mobileTab, setMobileTab] = useState<MobileTab>('play');
+  const [prestartStep, setPrestartStep] = useState<
+    'choice' | 'revealing' | null
+  >('choice');
+  const [selectedHintRow, setSelectedHintRow] = useState<number | null>(null);
+  const [selectedHintColumn, setSelectedHintColumn] = useState<number | null>(
+    null
+  );
+  const [hintRevealPath, setHintRevealPath] = useState<
+    Array<{ r: number; c: number }>
+  >([]);
+  const [hintRevealIndex, setHintRevealIndex] = useState<number>(0);
+  const [countdownSeconds, setCountdownSeconds] = useState<number | null>(null);
   const [activeTool, setActiveTool] = useState<ActiveTool>('fill');
   const [elapsedSeconds, setElapsedSeconds] = useState<number>(0);
   const [mistakes, setMistakes] = useState<number>(0);
@@ -147,6 +159,40 @@ export default function App() {
 
   const victoryTimeoutRef = useRef<number | null>(null);
   const dismissedUpdateWorkerRef = useRef<ServiceWorker | null>(null);
+
+  const enterPlayTab = useCallback(() => {
+    if (mobileTab !== 'play' && prestartStep === null) {
+      setCountdownSeconds(5);
+    }
+    setMobileTab('play');
+  }, [mobileTab, prestartStep]);
+
+  const startWithoutHint = useCallback(() => {
+    setPrestartStep(null);
+    setCountdownSeconds(5);
+  }, []);
+
+  const startWithHint = useCallback(() => {
+    const row = Math.floor(Math.random() * puzzle.size);
+    const column = Math.floor(Math.random() * puzzle.size);
+    const path = Array.from({ length: puzzle.size }, (_, r) => ({
+      r,
+      c: column,
+    }));
+    for (let c = 0; c < puzzle.size; c++) {
+      if (c !== column) path.push({ r: row, c });
+    }
+    setSelectedHintRow(row);
+    setSelectedHintColumn(column);
+    setHintRevealPath(path);
+    setHintRevealIndex(0);
+    setPlayerGrid(createEmptyGrid(puzzle.size));
+    setUndoStack([]);
+    setRedoStack([]);
+    setHintsUsed(1);
+    setFeedbackMessage(null);
+    setPrestartStep('revealing');
+  }, [puzzle]);
 
   const toggleSound = useCallback(() => {
     const nextEnabled = !soundEnabled;
@@ -223,6 +269,8 @@ export default function App() {
       runFailed ||
       showRulesModal ||
       showStatsModal ||
+      prestartStep !== null ||
+      countdownSeconds !== null ||
       mobileTab !== 'play'
     ) {
       return;
@@ -231,7 +279,74 @@ export default function App() {
       setElapsedSeconds((prev) => prev + 1);
     }, 1000);
     return () => window.clearInterval(interval);
-  }, [isSolved, runFailed, showRulesModal, showStatsModal, mobileTab]);
+  }, [
+    isSolved,
+    runFailed,
+    showRulesModal,
+    showStatsModal,
+    prestartStep,
+    countdownSeconds,
+    mobileTab,
+  ]);
+
+  useEffect(() => {
+    if (
+      countdownSeconds === null ||
+      prestartStep !== null ||
+      mobileTab !== 'play'
+    ) {
+      return;
+    }
+    const timeout = window.setTimeout(() => {
+      setCountdownSeconds((remaining) =>
+        remaining === null || remaining <= 1 ? null : remaining - 1
+      );
+    }, 1000);
+    return () => window.clearTimeout(timeout);
+  }, [countdownSeconds, mobileTab, prestartStep]);
+
+  useEffect(() => {
+    if (prestartStep !== 'revealing' || mobileTab !== 'play') {
+      return;
+    }
+
+    const timeout = window.setTimeout(() => {
+      if (hintRevealIndex >= hintRevealPath.length) {
+        setPrestartStep(null);
+        setCountdownSeconds(5);
+        return;
+      }
+
+      const { r, c } = hintRevealPath[hintRevealIndex];
+      const nextRevealIndex = hintRevealIndex + 1;
+      setPlayerGrid((current) => {
+        const next = cloneGrid(current);
+        next[r][c] = puzzle.solution[r][c] ? 'filled' : 'crossed';
+        return next;
+      });
+      setHintCell({ r, c, key: Date.now() + hintRevealIndex });
+      setHintRevealIndex(nextRevealIndex);
+      if (nextRevealIndex >= hintRevealPath.length) {
+        setFeedbackMessage(
+          `Ligne ${(selectedHintRow ?? 0) + 1} et colonne ${
+            (selectedHintColumn ?? 0) + 1
+          } révélées.`
+        );
+        setPrestartStep(null);
+        setCountdownSeconds(5);
+      }
+    }, 85);
+
+    return () => window.clearTimeout(timeout);
+  }, [
+    hintRevealIndex,
+    hintRevealPath,
+    mobileTab,
+    prestartStep,
+    puzzle.solution,
+    selectedHintColumn,
+    selectedHintRow,
+  ]);
 
   useEffect(() => {
     if (!errorCell) return;
@@ -265,6 +380,12 @@ export default function App() {
       setUndoStack([]);
       setRedoStack([]);
       setElapsedSeconds(0);
+      setPrestartStep('choice');
+      setSelectedHintRow(null);
+      setSelectedHintColumn(null);
+      setHintRevealPath([]);
+      setHintRevealIndex(0);
+      setCountdownSeconds(null);
       setMistakes(0);
       setHintsUsed(0);
       setIsSolved(false);
@@ -288,6 +409,12 @@ export default function App() {
     setUndoStack([]);
     setRedoStack([]);
     setElapsedSeconds(0);
+    setPrestartStep('choice');
+    setSelectedHintRow(null);
+    setSelectedHintColumn(null);
+    setHintRevealPath([]);
+    setHintRevealIndex(0);
+    setCountdownSeconds(null);
     setMistakes(0);
     setHintsUsed(0);
     setIsSolved(false);
@@ -328,11 +455,11 @@ export default function App() {
   const handleContinueExpedition = useCallback(() => {
     if (!campaignRun) return;
     if (!campaignRun.betweenFloors) {
-      setMobileTab('play');
+      enterPlayTab();
       return;
     }
     startExpeditionFloor(campaignRun, campaignRun.floor);
-  }, [campaignRun, startExpeditionFloor]);
+  }, [campaignRun, enterPlayTab, startExpeditionFloor]);
 
   const handleAbandonExpedition = useCallback(() => {
     setCampaignRun(null);
@@ -491,7 +618,14 @@ export default function App() {
       updates: Array<{ r: number; c: number; next: CellState }>,
       isDragStart: boolean
     ) => {
-      if (isSolved || updates.length === 0) return;
+      if (
+        isSolved ||
+        prestartStep !== null ||
+        countdownSeconds !== null ||
+        updates.length === 0
+      ) {
+        return;
+      }
 
       const snapshotBefore = cloneGrid(playerGrid);
       const nextGrid = cloneGrid(playerGrid);
@@ -639,6 +773,8 @@ export default function App() {
     },
     [
       isSolved,
+      prestartStep,
+      countdownSeconds,
       playerGrid,
       autoCheck,
       campaignRun,
@@ -653,25 +789,39 @@ export default function App() {
   );
 
   const handleUndo = useCallback(() => {
-    if (undoStack.length === 0 || isSolved) return;
+    if (
+      undoStack.length === 0 ||
+      isSolved ||
+      prestartStep !== null ||
+      countdownSeconds !== null
+    ) {
+      return;
+    }
     const previous = undoStack[undoStack.length - 1];
     setRedoStack((prev) => [...prev, cloneGrid(playerGrid)]);
     setUndoStack((prev) => prev.slice(0, -1));
     setPlayerGrid(previous);
     soundEngine.playErase();
-  }, [undoStack, isSolved, playerGrid]);
+  }, [undoStack, isSolved, prestartStep, countdownSeconds, playerGrid]);
 
   const handleRedo = useCallback(() => {
-    if (redoStack.length === 0 || isSolved) return;
+    if (
+      redoStack.length === 0 ||
+      isSolved ||
+      prestartStep !== null ||
+      countdownSeconds !== null
+    ) {
+      return;
+    }
     const next = redoStack[redoStack.length - 1];
     setUndoStack((prev) => [...prev, cloneGrid(playerGrid)]);
     setRedoStack((prev) => prev.slice(0, -1));
     setPlayerGrid(next);
     soundEngine.playFill();
-  }, [redoStack, isSolved, playerGrid]);
+  }, [redoStack, isSolved, prestartStep, countdownSeconds, playerGrid]);
 
   const handleHint = useCallback(() => {
-    if (isSolved) return;
+    if (isSolved || prestartStep !== null || countdownSeconds !== null) return;
     if (campaignRun && campaignRun.freeHints <= 0) return;
     const hint = findSmartHint(playerGrid, puzzle);
     if (!hint) return;
@@ -720,6 +870,8 @@ export default function App() {
     }
   }, [
     isSolved,
+    prestartStep,
+    countdownSeconds,
     playerGrid,
     puzzle,
     autoCrossCompleted,
@@ -786,7 +938,7 @@ export default function App() {
   }, [isCampaignBoss]);
 
   const playSurface = (
-    <div className="w-full flex flex-col items-center gap-2 sm:gap-3">
+    <div className="relative w-full flex flex-col items-center gap-2 sm:gap-3">
       <div className="w-full max-w-xl px-2">
         <div className="dwarf-stela-heading flex items-center justify-center gap-2.5 py-1.5 sm:py-2">
           <span
@@ -858,6 +1010,90 @@ export default function App() {
           )
         )}
       </div>
+      {(prestartStep === 'choice' || countdownSeconds !== null) && (
+        <div
+          role="group"
+          aria-label="Préparation de la grille"
+          className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-3 overflow-y-auto bg-[#0B0E14]/75 p-4 text-center backdrop-blur-md"
+        >
+          {prestartStep === 'choice' && (
+            <>
+              <span className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#C49A52]">
+                Choisis ton départ
+              </span>
+              <span className="max-w-xs text-sm text-[#E8DFC9]">
+                Avec aide, une ligne et une colonne seront révélées avant la
+                forge.
+              </span>
+              <div className="flex flex-wrap justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={startWithHint}
+                  className="min-h-11 px-4 font-bold text-[#1A1208] nine-slice-btn-gold"
+                >
+                  Avec aide
+                </button>
+                <button
+                  type="button"
+                  onClick={startWithoutHint}
+                  className="min-h-11 px-4 font-bold text-[#E8DFC9] nine-slice-btn-iron"
+                >
+                  Sans aide
+                </button>
+              </div>
+            </>
+          )}
+          {prestartStep === null && countdownSeconds !== null && (
+            <>
+              <span className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#C49A52]">
+                La grille commence dans
+              </span>
+              <span
+                role="timer"
+                aria-live="polite"
+                aria-label={`Départ dans ${countdownSeconds} secondes`}
+                className="font-display text-7xl font-bold leading-none text-[#FDE68A]"
+              >
+                {countdownSeconds}
+              </span>
+              <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#CBD5E1]">
+                Prépare ta pioche
+              </span>
+            </>
+          )}
+        </div>
+      )}
+      {prestartStep === 'revealing' &&
+        selectedHintRow !== null &&
+        selectedHintColumn !== null && (
+          <div className="w-full max-w-xl flex flex-col items-center gap-1 px-2 text-center">
+            <span className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-[#C49A52]">
+              Parcours de la{' '}
+              {hintRevealIndex < puzzle.size ? 'colonne' : 'ligne'} en cours
+            </span>
+            <span className="font-mono text-xs text-[#E8DFC9]">
+              Colonne {selectedHintColumn + 1} · Ligne {selectedHintRow + 1}
+            </span>
+            <div
+              role="progressbar"
+              aria-label="Révélation des lignes aidées"
+              aria-valuemin={0}
+              aria-valuemax={hintRevealPath.length}
+              aria-valuenow={hintRevealIndex}
+              className="h-1 w-32 overflow-hidden bg-[#1A2233]"
+            >
+              <div
+                className="h-full bg-[#F59E0B] transition-[width] duration-100"
+                style={{
+                  width: `${
+                    (hintRevealIndex / Math.max(hintRevealPath.length, 1)) *
+                    100
+                  }%`,
+                }}
+              />
+            </div>
+          </div>
+        )}
     </div>
   );
 
@@ -922,7 +1158,12 @@ export default function App() {
         <button
           type="button"
           onClick={handleUndo}
-          disabled={undoStack.length === 0 || isSolved}
+          disabled={
+            undoStack.length === 0 ||
+            isSolved ||
+            prestartStep !== null ||
+            countdownSeconds !== null
+          }
           aria-label="Annuler"
           title="Annuler"
           className="relative min-h-[46px] flex items-center justify-center nine-slice-btn-iron hover:brightness-110 active:translate-y-[1px] disabled:opacity-35 transition-all"
@@ -932,7 +1173,12 @@ export default function App() {
         <button
           type="button"
           onClick={handleRedo}
-          disabled={redoStack.length === 0 || isSolved}
+          disabled={
+            redoStack.length === 0 ||
+            isSolved ||
+            prestartStep !== null ||
+            countdownSeconds !== null
+          }
           aria-label="Rétablir"
           title="Rétablir"
           className="relative min-h-[46px] flex items-center justify-center nine-slice-btn-iron hover:brightness-110 active:translate-y-[1px] disabled:opacity-35 transition-all"
@@ -943,7 +1189,10 @@ export default function App() {
           type="button"
           onClick={handleHint}
           disabled={
-            isSolved || (campaignRun !== null && campaignRun.freeHints <= 0)
+            isSolved ||
+            prestartStep !== null ||
+            countdownSeconds !== null ||
+            (campaignRun !== null && campaignRun.freeHints <= 0)
           }
           aria-label="Indice"
           title={
@@ -960,6 +1209,7 @@ export default function App() {
         <button
           type="button"
           onClick={handleRestartCurrent}
+          disabled={prestartStep !== null || countdownSeconds !== null}
           aria-label="Vider la grille"
           title="Vider la grille"
           className="relative min-h-[46px] flex items-center justify-center nine-slice-btn-iron hover:brightness-110 active:translate-y-[1px] transition-all"
@@ -983,7 +1233,7 @@ export default function App() {
             href="#top"
             onClick={(e) => {
               e.preventDefault();
-              setMobileTab('play');
+              enterPlayTab();
             }}
             aria-label="Kurogrid — Picross nain"
             className="group flex items-center gap-2.5 shrink-0"
@@ -1250,7 +1500,7 @@ export default function App() {
           <div className="max-w-lg mx-auto grid grid-cols-5 items-center h-16 px-1.5 gap-1">
           <button
             type="button"
-            onClick={() => setMobileTab('play')}
+            onClick={enterPlayTab}
             className={`relative min-h-[50px] flex flex-col items-center justify-center transition-all ${
               mobileTab === 'play'
                 ? 'text-[#FBBF24] nine-slice-tab-active'
