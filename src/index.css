@@ -53,11 +53,35 @@
   image-rendering: pixelated;
 }
 
+.dwarf-icon-sprite {
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.8));
+}
+
+.dwarf-brand-mark {
+  display: block;
+  overflow: hidden;
+  background-color: #111722;
+  border: 2px solid #B7792D;
+  clip-path: polygon(50% 0, 94% 18%, 88% 73%, 50% 100%, 12% 73%, 6% 18%);
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.8));
+}
+
+.dwarf-wordmark {
+  color: #FDE68A;
+  letter-spacing: 0.13em;
+  text-shadow: 0 1px 0 #713F12, 0 0 10px rgba(245, 158, 11, 0.22);
+}
+
+.dwarf-brand-subtitle {
+  color: #C49A52;
+  letter-spacing: 0.21em;
+}
+
 .dwarf-frieze-strip {
   background-image: url('/src/assets/images/dwarf_runic_frieze_border_1796727326034.png');
   background-size: auto 100%;
   background-repeat: repeat-x;
-  background-position: center;
+  background-position: 0 center;
   image-rendering: pixelated;
 }
 
@@ -79,6 +103,125 @@
   border-image-repeat: round;
   image-rendering: pixelated;
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+}
+
+.dwarf-grid-canvas {
+  background-color: #0D1520;
+  background-image:
+    radial-gradient(ellipse at 50% 42%, rgba(69, 87, 108, 0.16), transparent 72%),
+    linear-gradient(155deg, #162130 0%, #0E1621 55%, #111A26 100%);
+  background-size: 100% 100%;
+  image-rendering: pixelated;
+}
+
+.dwarf-clue-bed {
+  background-color: #141D2A;
+  background-image:
+    linear-gradient(135deg, rgba(190, 143, 80, 0.1), transparent 42%),
+    linear-gradient(180deg, #1B2635 0%, #121A27 100%);
+  box-shadow:
+    inset 0 1px rgba(245, 213, 155, 0.12),
+    inset 1px 0 rgba(245, 213, 155, 0.1);
+}
+
+.dwarf-clue-cell {
+  background: linear-gradient(
+    180deg,
+    rgba(34, 45, 61, 0.94),
+    rgba(20, 29, 42, 0.96)
+  );
+}
+
+.dwarf-column-clue-cell {
+  border-right: 1px solid rgba(148, 163, 184, 0.1);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+}
+
+.dwarf-row-clue-cell {
+  border-right: 1px solid rgba(148, 163, 184, 0.1);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+}
+
+.dwarf-clue-cell-hover {
+  background: linear-gradient(
+    180deg,
+    rgba(126, 87, 39, 0.45),
+    rgba(69, 49, 29, 0.42)
+  );
+  box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.25);
+}
+
+.dwarf-clue-cell-complete {
+  background: linear-gradient(
+    180deg,
+    rgba(22, 89, 69, 0.38),
+    rgba(13, 51, 42, 0.36)
+  );
+}
+
+.dwarf-coordinate-bed {
+  background-color: #151E2B;
+  background-image:
+    linear-gradient(135deg, rgba(190, 143, 80, 0.13), transparent 65%),
+    linear-gradient(180deg, #1B2635 0%, #121A27 100%);
+  box-shadow:
+    inset 0 1px rgba(245, 213, 155, 0.17),
+    inset -1px -1px rgba(0, 0, 0, 0.4);
+}
+
+.dwarf-stela-heading {
+  background-image: linear-gradient(
+    90deg,
+    transparent,
+    rgba(18, 23, 34, 0.82) 22%,
+    rgba(33, 27, 19, 0.68) 50%,
+    rgba(18, 23, 34, 0.82) 78%,
+    transparent
+  );
+}
+
+.dwarf-relic-socket {
+  padding: 0.75rem;
+  background-color: #111722;
+  background-image:
+    linear-gradient(rgba(12, 16, 24, 0.64), rgba(12, 16, 24, 0.82)),
+    url('/src/assets/images/dwarf_forged_iron_plate_1796727325623.png');
+  background-size: 100% 100%, 64px 64px;
+  border: 6px solid transparent;
+  border-image-source: url('/src/assets/images/dwarf_9slice_stone_panel_1796727660314.png');
+  border-image-slice: 248 fill;
+  border-image-repeat: round;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45);
+  image-rendering: pixelated;
+}
+
+.dwarf-stat-plate {
+  background-color: #191812;
+  background-image:
+    linear-gradient(rgba(16, 20, 29, 0.82), rgba(16, 20, 29, 0.9)),
+    url('/src/assets/images/dwarf_hammered_gold_plate_1796727325245.png');
+  background-size: 100% 100%, 96px 96px;
+  border-top: 1px solid rgba(245, 158, 11, 0.24);
+  border-bottom: 1px solid rgba(245, 158, 11, 0.24);
+}
+
+.dwarf-stat-card {
+  background-color: #121722;
+  background-image:
+    linear-gradient(rgba(16, 20, 29, 0.88), rgba(16, 20, 29, 0.88)),
+    url('/src/assets/images/dwarf_forged_iron_plate_1796727325623.png');
+  background-size: 100% 100%, 48px 48px;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  box-shadow: inset 0 1px rgba(245, 158, 11, 0.12);
+  image-rendering: pixelated;
+}
+
+.dwarf-stat-table-head {
+  background-color: #171b23;
+  background-image:
+    linear-gradient(rgba(16, 20, 29, 0.8), rgba(16, 20, 29, 0.88)),
+    url('/src/assets/images/dwarf_hammered_gold_plate_1796727325245.png');
+  background-size: 100% 100%, 96px 96px;
 }
 
 @media (min-width: 640px) {
@@ -126,6 +269,181 @@
   box-shadow: 0 2px 0 #0B0E14;
 }
 
+.dwarf-forge-cta {
+  box-shadow:
+    inset 0 1px rgba(255, 250, 220, 0.72),
+    inset 0 -3px rgba(120, 53, 15, 0.28),
+    0 3px 0 #5B310B,
+    0 7px 14px rgba(0, 0, 0, 0.35);
+}
+
+.dwarf-forge-cta::before {
+  position: absolute;
+  inset: 4px;
+  border: 1px solid rgba(255, 246, 198, 0.58);
+  content: '';
+  pointer-events: none;
+}
+
+.dwarf-forge-cta__corners {
+  position: absolute;
+  inset: 3px;
+  background:
+    linear-gradient(#FFF1B8, #FFF1B8) left top / 9px 1px no-repeat,
+    linear-gradient(#FFF1B8, #FFF1B8) left top / 1px 9px no-repeat,
+    linear-gradient(#FFF1B8, #FFF1B8) right top / 9px 1px no-repeat,
+    linear-gradient(#FFF1B8, #FFF1B8) right top / 1px 9px no-repeat,
+    linear-gradient(#FFF1B8, #FFF1B8) left bottom / 9px 1px no-repeat,
+    linear-gradient(#FFF1B8, #FFF1B8) left bottom / 1px 9px no-repeat,
+    linear-gradient(#FFF1B8, #FFF1B8) right bottom / 9px 1px no-repeat,
+    linear-gradient(#FFF1B8, #FFF1B8) right bottom / 1px 9px no-repeat;
+  pointer-events: none;
+}
+
+.dwarf-forge-cta__spark {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  place-items: center;
+  border: 1px solid rgba(124, 45, 18, 0.55);
+  background: rgba(120, 53, 15, 0.14);
+  box-shadow:
+    inset 0 1px rgba(255, 246, 198, 0.35),
+    0 1px rgba(255, 255, 255, 0.22);
+}
+
+.dwarf-forge-cta:focus-visible {
+  outline: 2px solid #FFF1B8;
+  outline-offset: 3px;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .dwarf-forge-cta:hover:not(:disabled) {
+    box-shadow:
+      inset 0 1px rgba(255, 250, 220, 0.82),
+      inset 0 -3px rgba(120, 53, 15, 0.24),
+      0 3px 0 #5B310B,
+      0 0 18px rgba(245, 158, 11, 0.45);
+  }
+}
+
+.nine-slice-btn-iron,
+.nine-slice-btn-active,
+.nine-slice-btn-gold,
+.nine-slice-tab-active {
+  transition:
+    transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    filter 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.dwarf-page-enter {
+  animation: dwarf-page-enter 280ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+.dwarf-modal-enter {
+  animation: dwarf-modal-enter 180ms ease-out both;
+}
+
+.dwarf-modal-enter > .nine-slice-panel {
+  animation: dwarf-panel-enter 240ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+.dwarf-victory-relic {
+  animation: dwarf-victory-relic 720ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+@keyframes dwarf-page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes dwarf-modal-enter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes dwarf-panel-enter {
+  from {
+    opacity: 0.75;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes dwarf-victory-relic {
+  0% {
+    opacity: 0;
+    transform: scale(0.62) rotate(-9deg);
+  }
+  68% {
+    opacity: 1;
+    transform: scale(1.12) rotate(3deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0);
+  }
+}
+
+@keyframes dwarf-frieze-drift {
+  to {
+    background-position: 28px center;
+  }
+}
+
+@keyframes dwarf-crest-glow {
+  0%, 100% {
+    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.8));
+  }
+  50% {
+    filter: drop-shadow(0 0 5px rgba(245, 158, 11, 0.45));
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .nine-slice-btn-iron:hover:not(:disabled),
+  .nine-slice-btn-active:hover:not(:disabled),
+  .nine-slice-btn-gold:hover:not(:disabled),
+  .nine-slice-tab-active:hover:not(:disabled) {
+    filter: brightness(1.12);
+    transform: translateY(-1px);
+  }
+}
+
+.nine-slice-btn-iron:active:not(:disabled),
+.nine-slice-btn-active:active:not(:disabled),
+.nine-slice-btn-gold:active:not(:disabled),
+.nine-slice-tab-active:active:not(:disabled) {
+  transform: translateY(1px) scale(0.98);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dwarf-frieze-strip {
+    animation: dwarf-frieze-drift 32s linear infinite;
+  }
+
+  .dwarf-brand-mark {
+    animation: dwarf-crest-glow 7s ease-in-out infinite;
+  }
+}
+
 .pixel-gauge-ticks {
   background-image: repeating-linear-gradient(
     90deg,
@@ -170,7 +488,20 @@
 
 @media (prefers-reduced-motion: reduce) {
   .animate-cell-pop,
-  .animate-cell-shake {
+  .animate-cell-shake,
+  .dwarf-page-enter,
+  .dwarf-modal-enter,
+  .dwarf-modal-enter > .nine-slice-panel,
+  .dwarf-victory-relic,
+  .dwarf-frieze-strip,
+  .dwarf-brand-mark {
     animation: none;
+  }
+
+  .nine-slice-btn-iron,
+  .nine-slice-btn-active,
+  .nine-slice-btn-gold,
+  .nine-slice-tab-active {
+    transition: none;
   }
 }

@@ -6,11 +6,13 @@ import {
 } from './components/PicrossBoard';
 import {
   RulesModal,
+  RunDefeatModal,
   StatsModal,
   VictoryModal,
   formatDuration,
 } from './components/GameModals';
 import {
+  CampaignPanel,
   GeneratorPanel,
   PIXEL_ASSETS,
   PixelSprite,
@@ -18,15 +20,8 @@ import {
   StatsPanel,
 } from './components/AppPanels';
 import {
-  PixelBulbToolIcon,
-  PixelCodexTabIcon,
   PixelCrossToolIcon,
-  PixelCrownTabIcon,
-  PixelFillToolIcon,
-  PixelForgeTabIcon,
-  PixelGridTabIcon,
   PixelRedoToolIcon,
-  PixelResetToolIcon,
   PixelUndoToolIcon,
 } from './components/PixelIcons';
 import {
@@ -41,15 +36,37 @@ import {
 } from './utils/picross';
 import { soundEngine } from './utils/sound';
 import {
+  CampaignBoostId,
+  CampaignClassId,
+  CampaignProfile,
+  CampaignReward,
+  CampaignRelicId,
+  CampaignRunState,
+  CAMPAIGN_BOOST_COSTS,
+  CAMPAIGN_RELIC_COSTS,
   PlayerStats,
+  loadCampaignProfile,
   loadPreferences,
   loadStats,
   recordSolvedPuzzle,
   resetStats,
+  saveCampaignProfile,
   savePreferences,
 } from './utils/storage';
 
-type MobileTab = 'play' | 'new' | 'stats' | 'settings';
+type MobileTab = 'play' | 'new' | 'campaign' | 'stats' | 'settings';
+
+function getExpeditionPuzzle(floor: number): {
+  size: GridSize;
+  difficulty: Difficulty;
+} {
+  const size: GridSize =
+    floor < 5 ? 5 : floor < 10 ? 10 : floor < 15 ? 15 : 20;
+  return {
+    size,
+    difficulty: floor % 5 === 0 ? 'difficile' : floor < 4 ? 'facile' : 'moyen',
+  };
+}
 
 function createEmptyGrid(size: GridSize): CellState[][] {
   return Array.from({ length: size }, () => Array<CellState>(size).fill('empty'));
@@ -75,6 +92,15 @@ export default function App() {
   );
   const [soundEnabled, setSoundEnabled] = useState<boolean>(
     initialPrefs.soundEnabled
+  );
+  const [campaignProfile, setCampaignProfile] = useState<CampaignProfile>(() =>
+    loadCampaignProfile()
+  );
+  const [campaignRun, setCampaignRun] = useState<CampaignRunState | null>(null);
+  const [runFailed, setRunFailed] = useState<boolean>(false);
+  const [failedFloor, setFailedFloor] = useState<number | null>(null);
+  const [campaignReward, setCampaignReward] = useState<CampaignReward | null>(
+    null
   );
 
   const [puzzle, setPuzzle] = useState<PicrossPuzzle>(() =>
@@ -125,8 +151,13 @@ export default function App() {
   }, [size, difficulty, autoCheck, autoCrossCompleted, soundEnabled]);
 
   useEffect(() => {
+    saveCampaignProfile(campaignProfile);
+  }, [campaignProfile]);
+
+  useEffect(() => {
     if (
       isSolved ||
+      runFailed ||
       showRulesModal ||
       showStatsModal ||
       mobileTab !== 'play'
@@ -137,7 +168,7 @@ export default function App() {
       setElapsedSeconds((prev) => prev + 1);
     }, 1000);
     return () => window.clearInterval(interval);
-  }, [isSolved, showRulesModal, showStatsModal, mobileTab]);
+  }, [isSolved, runFailed, showRulesModal, showStatsModal, mobileTab]);
 
   useEffect(() => {
     if (!errorCell) return;
@@ -152,10 +183,15 @@ export default function App() {
   }, [hintCell]);
 
   const startNewPuzzle = useCallback(
-    (nextSize: GridSize, nextDiff: Difficulty) => {
+    (
+      nextSize: GridSize,
+      nextDiff: Difficulty,
+      keepCampaignRun = false
+    ) => {
       if (victoryTimeoutRef.current) {
         window.clearTimeout(victoryTimeoutRef.current);
       }
+      if (!keepCampaignRun) setCampaignRun(null);
       const nextPuzzle = generatePicrossPuzzle(nextSize, nextDiff);
       setSize(nextSize);
       setDifficulty(nextDiff);
@@ -169,6 +205,9 @@ export default function App() {
       setMistakes(0);
       setHintsUsed(0);
       setIsSolved(false);
+      setRunFailed(false);
+      setFailedFloor(null);
+      setCampaignReward(null);
       setShowVictoryModal(false);
       setErrorCell(null);
       setHintCell(null);
@@ -189,17 +228,176 @@ export default function App() {
     setMistakes(0);
     setHintsUsed(0);
     setIsSolved(false);
+    setRunFailed(false);
+    setCampaignReward(null);
     setShowVictoryModal(false);
     setErrorCell(null);
     setHintCell(null);
     setFeedbackMessage('Stèle réinitialisée.');
   }, [puzzle.size]);
 
+  const startExpeditionFloor = useCallback(
+    (run: CampaignRunState, floor: number) => {
+      const puzzleSpec = getExpeditionPuzzle(floor);
+      setCampaignRun({ ...run, floor, betweenFloors: false });
+      startNewPuzzle(puzzleSpec.size, puzzleSpec.difficulty, true);
+    },
+    [startNewPuzzle]
+  );
+
+  const handleStartExpedition = useCallback(() => {
+    const maxHearts =
+      3 +
+      (campaignProfile.selectedClass === 'warden' ? 1 : 0) +
+      (campaignProfile.equippedRelic === 'ember-heart' ? 1 : 0);
+    const run: CampaignRunState = {
+      floor: 1,
+      hearts: maxHearts,
+      maxHearts,
+      freeHints: campaignProfile.selectedClass === 'runecaster' ? 1 : 0,
+      wardCharges: 0,
+      rewardMultiplier: 1,
+      betweenFloors: false,
+    };
+    startExpeditionFloor(run, 1);
+  }, [campaignProfile.equippedRelic, campaignProfile.selectedClass, startExpeditionFloor]);
+
+  const handleContinueExpedition = useCallback(() => {
+    if (!campaignRun) return;
+    if (!campaignRun.betweenFloors) {
+      setMobileTab('play');
+      return;
+    }
+    startExpeditionFloor(campaignRun, campaignRun.floor);
+  }, [campaignRun, startExpeditionFloor]);
+
+  const handleAbandonExpedition = useCallback(() => {
+    setCampaignRun(null);
+    setRunFailed(false);
+    setCampaignReward(null);
+    setMobileTab('campaign');
+  }, []);
+
+  const handleSelectCampaignClass = useCallback((classId: CampaignClassId) => {
+    if (campaignRun) return;
+    setCampaignProfile((previous) => ({
+      ...previous,
+      selectedClass: classId,
+    }));
+  }, [campaignRun]);
+
+  const handleBuyCampaignBoost = useCallback(
+    (boostId: CampaignBoostId) => {
+      if (!campaignRun?.betweenFloors) return;
+      const discount =
+        campaignProfile.equippedRelic === 'rune-compass' ? 0.8 : 1;
+      const cost = Math.ceil(CAMPAIGN_BOOST_COSTS[boostId] * discount);
+      if (campaignProfile.gold < cost) return;
+
+      setCampaignProfile((previous) => ({
+        ...previous,
+        gold: previous.gold - cost,
+      }));
+      setCampaignRun((previous) => {
+        if (!previous) return previous;
+        if (boostId === 'rune-hint') {
+          return { ...previous, freeHints: previous.freeHints + 1 };
+        }
+        if (boostId === 'iron-ward') {
+          return { ...previous, wardCharges: previous.wardCharges + 1 };
+        }
+        return {
+          ...previous,
+          rewardMultiplier: previous.rewardMultiplier + 0.5,
+        };
+      });
+    },
+    [campaignProfile.equippedRelic, campaignProfile.gold, campaignRun]
+  );
+
+  const handleBuyCampaignRelic = useCallback(
+    (relicId: CampaignRelicId) => {
+      const cost = CAMPAIGN_RELIC_COSTS[relicId];
+      if (
+        (campaignRun !== null && !campaignRun.betweenFloors) ||
+        campaignProfile.ownedRelics.includes(relicId) ||
+        campaignProfile.gold < cost
+      ) {
+        return;
+      }
+      setCampaignProfile((previous) => ({
+        ...previous,
+        gold: previous.gold - cost,
+        ownedRelics: [...previous.ownedRelics, relicId],
+        equippedRelic: relicId,
+      }));
+    },
+    [campaignProfile.gold, campaignProfile.ownedRelics, campaignRun]
+  );
+
+  const handleEquipCampaignRelic = useCallback(
+    (relicId: CampaignRelicId) => {
+      if (
+        (campaignRun !== null && !campaignRun.betweenFloors) ||
+        !campaignProfile.ownedRelics.includes(relicId)
+      ) {
+        return;
+      }
+      setCampaignProfile((previous) => ({
+        ...previous,
+        equippedRelic: relicId,
+      }));
+    },
+    [campaignProfile.ownedRelics, campaignRun]
+  );
+
   const triggerVictory = useCallback(
     (finalMistakes: number, finalHints: number, finalSeconds: number) => {
       setIsSolved(true);
       soundEngine.playVictory();
       soundEngine.vibrate([15, 40, 25]);
+      if (campaignRun) {
+        const boss = campaignRun.floor % 5 === 0;
+        const classBonus =
+          campaignProfile.selectedClass === 'prospector' ? 1.2 : 1;
+        const relicBonus =
+          campaignProfile.equippedRelic === 'mithril-pickaxe' ? 1.2 : 1;
+        const baseGold =
+          10 +
+          puzzle.size +
+          campaignRun.floor * 2 +
+          (puzzle.difficulty === 'difficile' ? 8 : 0) +
+          (boss ? 25 : 0);
+        const gold = Math.round(
+          baseGold * classBonus * relicBonus * campaignRun.rewardMultiplier
+        );
+        const bossSigils = boss ? 1 : 0;
+        const clearedFloor = campaignRun.floor;
+        setCampaignReward({ gold, bossSigils, floor: clearedFloor, boss });
+        setCampaignProfile((previous) => ({
+          ...previous,
+          gold: previous.gold + gold,
+          bestFloor: Math.max(previous.bestFloor, clearedFloor + 1),
+          bossSigils: previous.bossSigils + bossSigils,
+        }));
+        setCampaignRun((previous) =>
+          previous
+            ? {
+                ...previous,
+                floor: clearedFloor + 1,
+                hearts: Math.min(previous.maxHearts, previous.hearts + 1),
+                freeHints:
+                  campaignProfile.selectedClass === 'runecaster'
+                    ? Math.max(previous.freeHints, 1)
+                    : previous.freeHints,
+                rewardMultiplier: 1,
+                betweenFloors: true,
+              }
+            : previous
+        );
+      } else {
+        setCampaignReward(null);
+      }
       setStats((prev) =>
         recordSolvedPuzzle(prev, {
           id: puzzle.id,
@@ -213,9 +411,16 @@ export default function App() {
       );
       victoryTimeoutRef.current = window.setTimeout(() => {
         setShowVictoryModal(true);
-      }, 280);
+      }, 700);
     },
-    [puzzle.id, puzzle.size, puzzle.difficulty]
+    [
+      campaignProfile.equippedRelic,
+      campaignProfile.selectedClass,
+      campaignRun,
+      puzzle.id,
+      puzzle.size,
+      puzzle.difficulty,
+    ]
   );
 
   const handleApplyCells = useCallback(
@@ -236,7 +441,11 @@ export default function App() {
       for (const { r, c, next } of updates) {
         if (nextGrid[r][c] === next) continue;
 
-        if (autoCheck && next === 'filled' && !puzzle.solution[r][c]) {
+        if (
+          (autoCheck || campaignRun !== null) &&
+          next === 'filled' &&
+          !puzzle.solution[r][c]
+        ) {
           nextGrid[r][c] = 'crossed';
           anyChanged = true;
           newMistakes++;
@@ -320,6 +529,28 @@ export default function App() {
 
       setPlayerGrid(nextGrid);
 
+      let expeditionDefeated = false;
+      if (campaignRun && newMistakes > 0) {
+        const absorbedMistakes = Math.min(
+          campaignRun.wardCharges,
+          newMistakes
+        );
+        const heartsLost = newMistakes - absorbedMistakes;
+        const remainingHearts = Math.max(0, campaignRun.hearts - heartsLost);
+        setCampaignRun({
+          ...campaignRun,
+          hearts: remainingHearts,
+          wardCharges: campaignRun.wardCharges - absorbedMistakes,
+        });
+        if (remainingHearts === 0) {
+          expeditionDefeated = true;
+          setFailedFloor(campaignRun.floor);
+          setCampaignRun(null);
+          setRunFailed(true);
+          setMobileTab('campaign');
+        }
+      }
+
       if (playedSound === 'error') {
         soundEngine.playError();
         soundEngine.vibrate([25, 30, 25]);
@@ -336,7 +567,10 @@ export default function App() {
         soundEngine.playErase();
       }
 
-      if (isPuzzleSolved(nextGrid, puzzle.rowClues, puzzle.colClues)) {
+      if (
+        !expeditionDefeated &&
+        isPuzzleSolved(nextGrid, puzzle.rowClues, puzzle.colClues)
+      ) {
         triggerVictory(mistakes + newMistakes, hintsUsed, elapsedSeconds);
       }
     },
@@ -344,6 +578,7 @@ export default function App() {
       isSolved,
       playerGrid,
       autoCheck,
+      campaignRun,
       autoCrossCompleted,
       puzzle,
       feedbackMessage,
@@ -374,6 +609,7 @@ export default function App() {
 
   const handleHint = useCallback(() => {
     if (isSolved) return;
+    if (campaignRun && campaignRun.freeHints <= 0) return;
     const hint = findSmartHint(playerGrid, puzzle);
     if (!hint) return;
 
@@ -400,6 +636,12 @@ export default function App() {
     setUndoStack((prev) => [...prev.slice(-60), snapshotBefore]);
     setRedoStack([]);
     setPlayerGrid(nextGrid);
+    if (campaignRun) {
+      setCampaignRun({
+        ...campaignRun,
+        freeHints: campaignRun.freeHints - 1,
+      });
+    }
     setHintCell({ r: hint.r, c: hint.c, key: Date.now() });
     setHintsUsed((prev) => prev + 1);
     setFeedbackMessage(
@@ -418,6 +660,7 @@ export default function App() {
     playerGrid,
     puzzle,
     autoCrossCompleted,
+    campaignRun,
     mistakes,
     hintsUsed,
     elapsedSeconds,
@@ -469,11 +712,54 @@ export default function App() {
     return `L${hoverInfo.r + 1} [${rClue}] · C${hoverInfo.c + 1} [${cClue}]`;
   }, [hoverInfo, puzzle]);
 
+  const campaignBoardFloor = campaignReward?.floor ?? campaignRun?.floor;
+  const isCampaignBoss =
+    campaignRun !== null &&
+    campaignBoardFloor !== undefined &&
+    campaignBoardFloor % 5 === 0;
+
   const playSurface = (
     <div className="w-full flex flex-col items-center gap-2 sm:gap-3">
+      <div className="w-full max-w-xl px-2">
+        <div className="dwarf-stela-heading flex items-center justify-center gap-2.5 py-1.5 sm:py-2">
+          <span
+            aria-hidden="true"
+            className="h-px flex-1 max-w-16 bg-gradient-to-r from-transparent to-[#80603A]"
+          />
+          <PixelSprite
+            src={PIXEL_ASSETS.scroll}
+            alt=""
+            className="w-8 h-8 shrink-0"
+          />
+          <div className="text-center">
+            <h1 className="font-display text-sm sm:text-base font-bold uppercase tracking-[0.14em] leading-tight text-[#FDE68A]">
+              {isCampaignBoss
+                ? `Boss · Étage ${campaignBoardFloor}`
+                : 'Stèle de la Forge'}
+            </h1>
+            <p className="mt-0.5 font-mono text-[10px] uppercase tracking-[0.16em] text-[#A7A19A]">
+              {campaignRun
+                ? `Expédition · étage ${
+                    campaignBoardFloor ?? campaignRun.floor
+                  } · ${puzzle.size} × ${puzzle.size}`
+                : `Sceau runique · ${puzzle.size} × ${puzzle.size}`}
+            </p>
+          </div>
+          <span
+            aria-hidden="true"
+            className="h-px flex-1 max-w-16 bg-gradient-to-l from-transparent to-[#80603A]"
+          />
+        </div>
+        <div
+          aria-hidden="true"
+          className="h-1 w-full dwarf-frieze-strip opacity-80"
+        />
+      </div>
+
       {/* Centered Obsidian Picross Grid */}
       <PicrossBoard
         size={puzzle.size}
+        generationKey={puzzle.id}
         playerGrid={playerGrid}
         rowClues={puzzle.rowClues}
         colClues={puzzle.colClues}
@@ -508,6 +794,20 @@ export default function App() {
     </div>
   );
 
+  const campaignPanel = (
+    <CampaignPanel
+      profile={campaignProfile}
+      run={campaignRun}
+      onStartRun={handleStartExpedition}
+      onContinueRun={handleContinueExpedition}
+      onAbandonRun={handleAbandonExpedition}
+      onSelectClass={handleSelectCampaignClass}
+      onBuyBoost={handleBuyCampaignBoost}
+      onBuyRelic={handleBuyCampaignRelic}
+      onEquipRelic={handleEquipCampaignRelic}
+    />
+  );
+
   const gameControlDock = (
     <div className="w-full max-w-md mx-auto flex items-center gap-1.5">
       <div
@@ -527,7 +827,11 @@ export default function App() {
               : 'nine-slice-btn-iron opacity-75 hover:opacity-100'
           }`}
         >
-          <PixelFillToolIcon className="w-6 h-6 shrink-0" />
+          <PixelSprite
+            src={PIXEL_ASSETS.pickaxe}
+            alt=""
+            className="dwarf-icon-sprite w-8 h-8"
+          />
         </button>
         <button
           type="button"
@@ -571,12 +875,20 @@ export default function App() {
         <button
           type="button"
           onClick={handleHint}
-          disabled={isSolved}
+          disabled={
+            isSolved || (campaignRun !== null && campaignRun.freeHints <= 0)
+          }
           aria-label="Indice"
-          title="Indice"
+          title={
+            campaignRun ? `Indice · ${campaignRun.freeHints} disponible(s)` : 'Indice'
+          }
           className="relative min-h-[46px] flex items-center justify-center nine-slice-btn-iron hover:brightness-110 active:translate-y-[1px] disabled:opacity-35 transition-all"
         >
-          <PixelBulbToolIcon className="w-6 h-6" />
+          <PixelSprite
+            src={PIXEL_ASSETS.scroll}
+            alt=""
+            className="dwarf-icon-sprite w-8 h-8"
+          />
         </button>
         <button
           type="button"
@@ -585,7 +897,11 @@ export default function App() {
           title="Vider la grille"
           className="relative min-h-[46px] flex items-center justify-center nine-slice-btn-iron hover:brightness-110 active:translate-y-[1px] transition-all"
         >
-          <PixelResetToolIcon className="w-6 h-6" />
+          <PixelSprite
+            src={PIXEL_ASSETS.quest}
+            alt=""
+            className="dwarf-icon-sprite w-8 h-8"
+          />
         </button>
       </div>
     </div>
@@ -596,25 +912,31 @@ export default function App() {
       {/* Fixed App Header */}
       <header className="fixed top-0 left-0 right-0 z-40 h-14 sm:h-16 bg-[#121722]/95 backdrop-blur-md flex flex-col">
         <div className="max-w-6xl w-full mx-auto px-4 sm:px-8 flex-1 flex items-center justify-between gap-4 sm:gap-8">
-          <div className="flex items-center gap-2.5 shrink-0">
-            <div className="w-8 h-8 overflow-hidden bg-[#0B0E14] shrink-0">
+          <a
+            href="#top"
+            onClick={(e) => {
+              e.preventDefault();
+              setMobileTab('play');
+            }}
+            aria-label="Kurogrid — Picross nain"
+            className="group flex items-center gap-2.5 shrink-0"
+          >
+            <span className="dwarf-brand-mark w-10 h-10 shrink-0">
               <PixelSprite
                 src={PIXEL_ASSETS.crest}
-                alt="Blason des Nains"
-                className="w-full h-full scale-105"
+                alt=""
+                className="w-full h-full scale-110 transition-transform duration-200 group-hover:scale-125"
               />
-            </div>
-            <a
-              href="#top"
-              onClick={(e) => {
-                e.preventDefault();
-                setMobileTab('play');
-              }}
-              className="font-display text-xl font-bold tracking-wide text-[#FDE68A] whitespace-nowrap"
-            >
-              Kurogrid
-            </a>
-          </div>
+            </span>
+            <span className="flex flex-col gap-1">
+              <span className="dwarf-wordmark font-display text-lg sm:text-xl font-bold leading-none whitespace-nowrap">
+                Kurogrid
+              </span>
+              <span className="dwarf-brand-subtitle font-mono text-[8px] sm:text-[9px] uppercase leading-none whitespace-nowrap">
+                Picross nain
+              </span>
+            </span>
+          </a>
 
           <nav
             aria-label="Navigation principale"
@@ -673,10 +995,12 @@ export default function App() {
           mobileTab === 'play' ? 'pb-36 flex flex-col' : 'pb-20'
         }`}
       >
-        {mobileTab === 'play' && <div className="my-auto w-full">{playSurface}</div>}
+        {mobileTab === 'play' && (
+          <div className="my-auto w-full dwarf-page-enter">{playSurface}</div>
+        )}
 
         {mobileTab === 'new' && (
-          <div className="px-4 pt-4 space-y-4">
+          <div className="px-4 pt-4 space-y-4 dwarf-page-enter">
             <div>
               <h1 className="text-2xl font-bold text-[#FDE68A]">
                 Grande Forge
@@ -695,8 +1019,17 @@ export default function App() {
           </div>
         )}
 
+        {mobileTab === 'campaign' && (
+          <div className="px-4 pt-4 space-y-4 dwarf-page-enter">
+            <h1 className="text-2xl font-bold text-[#FDE68A]">
+              Expédition du Mont
+            </h1>
+            {campaignPanel}
+          </div>
+        )}
+
         {mobileTab === 'stats' && (
-          <div className="px-4 pt-4 space-y-4">
+          <div className="px-4 pt-4 space-y-4 dwarf-page-enter">
             <h1 className="text-2xl font-bold text-[#FDE68A]">
               Annales des Nains
             </h1>
@@ -708,7 +1041,7 @@ export default function App() {
         )}
 
         {mobileTab === 'settings' && (
-          <div className="px-4 pt-4 space-y-4">
+          <div className="px-4 pt-4 space-y-4 dwarf-page-enter">
             <h1 className="text-2xl font-bold text-[#FDE68A]">
               Codex & Règles
             </h1>
@@ -739,13 +1072,15 @@ export default function App() {
         </section>
 
         <aside
-          aria-label="Générateur et préférences"
-          className="relative p-3 pt-4 space-y-5 nine-slice-panel overflow-hidden"
+          aria-label="Expédition, générateur et préférences"
+          className="relative p-3 pt-4 space-y-5 nine-slice-panel max-h-[calc(100vh-6rem)] overflow-y-auto"
         >
           <div
             aria-hidden="true"
             className="absolute top-0 left-0 right-0 h-2 dwarf-frieze-strip"
           />
+          {campaignPanel}
+          <div aria-hidden="true" className="border-t border-[#64748B]/25" />
           <GeneratorPanel
             compact
             selectedSize={draftSize}
@@ -842,7 +1177,7 @@ export default function App() {
             aria-hidden="true"
             className="h-1.5 w-full dwarf-frieze-strip"
           />
-          <div className="max-w-lg mx-auto grid grid-cols-4 items-center h-16 px-1.5 gap-1">
+          <div className="max-w-lg mx-auto grid grid-cols-5 items-center h-16 px-1.5 gap-1">
           <button
             type="button"
             onClick={() => setMobileTab('play')}
@@ -852,7 +1187,11 @@ export default function App() {
                 : 'text-[#94A3B8] opacity-75 hover:opacity-100 active:bg-[#1A2233]'
             }`}
           >
-            <PixelGridTabIcon className="w-6 h-6" />
+            <PixelSprite
+              src={PIXEL_ASSETS.dungeon}
+              alt=""
+              className="dwarf-icon-sprite w-7 h-7"
+            />
             <span className="text-[11px] font-bold mt-0.5 tracking-tight whitespace-nowrap">
               Jouer
             </span>
@@ -867,9 +1206,32 @@ export default function App() {
                 : 'text-[#94A3B8] opacity-75 hover:opacity-100 active:bg-[#1A2233]'
             }`}
           >
-            <PixelForgeTabIcon className="w-6 h-6" />
+            <PixelSprite
+              src={PIXEL_ASSETS.quest}
+              alt=""
+              className="dwarf-icon-sprite w-7 h-7"
+            />
             <span className="text-[11px] font-bold mt-0.5 tracking-tight whitespace-nowrap">
               Forger
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setMobileTab('campaign')}
+            className={`relative min-h-[50px] flex flex-col items-center justify-center transition-all ${
+              mobileTab === 'campaign'
+                ? 'text-[#FBBF24] nine-slice-tab-active'
+                : 'text-[#94A3B8] opacity-75 hover:opacity-100 active:bg-[#1A2233]'
+            }`}
+          >
+            <PixelSprite
+              src={PIXEL_ASSETS.citadel}
+              alt=""
+              className="dwarf-icon-sprite w-7 h-7"
+            />
+            <span className="text-[11px] font-bold mt-0.5 tracking-tight whitespace-nowrap">
+              Expédition
             </span>
           </button>
 
@@ -882,7 +1244,11 @@ export default function App() {
                 : 'text-[#94A3B8] opacity-75 hover:opacity-100 active:bg-[#1A2233]'
             }`}
           >
-            <PixelCrownTabIcon className="w-6 h-6" />
+            <PixelSprite
+              src={PIXEL_ASSETS.trophy}
+              alt=""
+              className="dwarf-icon-sprite w-7 h-7"
+            />
             <span className="text-[11px] font-bold mt-0.5 tracking-tight whitespace-nowrap">
               Annales
             </span>
@@ -897,7 +1263,11 @@ export default function App() {
                 : 'text-[#94A3B8] opacity-75 hover:opacity-100 active:bg-[#1A2233]'
             }`}
           >
-            <PixelCodexTabIcon className="w-6 h-6" />
+            <PixelSprite
+              src={PIXEL_ASSETS.scroll}
+              alt=""
+              className="dwarf-icon-sprite w-7 h-7"
+            />
             <span className="text-[11px] font-bold mt-0.5 tracking-tight whitespace-nowrap">
               Codex
             </span>
@@ -914,9 +1284,37 @@ export default function App() {
           mistakes={mistakes}
           hintsUsed={hintsUsed}
           bestTimeForCategory={currentBestTime}
-          onReplaySame={handleRestartCurrent}
-          onNewPuzzle={() => startNewPuzzle(size, difficulty)}
+          campaignReward={campaignReward}
+          replayLabel={campaignRun ? 'Retour à la carte' : 'Rejouer'}
+          nextLabel={campaignRun ? 'Boutique & suite' : 'Suivante'}
+          onReplaySame={
+            campaignRun
+              ? () => {
+                  setShowVictoryModal(false);
+                  setMobileTab('campaign');
+                }
+              : handleRestartCurrent
+          }
+          onNewPuzzle={() => {
+            if (campaignRun) {
+              setShowVictoryModal(false);
+              setMobileTab('campaign');
+            } else {
+              startNewPuzzle(size, difficulty);
+            }
+          }}
           onCloseInspect={() => setShowVictoryModal(false)}
+        />
+      )}
+
+      {runFailed && failedFloor !== null && (
+        <RunDefeatModal
+          floor={failedFloor}
+          onReturn={() => {
+            setRunFailed(false);
+            setMobileTab('campaign');
+          }}
+          onRestart={handleStartExpedition}
         />
       )}
 

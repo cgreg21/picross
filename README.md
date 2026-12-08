@@ -1,0 +1,19 @@
+# Picross
+
+Interface fantasy naine en pixel-art, avec panneaux de pierre, boutons de fer et
+bronze, ornements runiques et grille sur plaque de fer forgé. Les illustrations
+et textures sont embarquées dans `src/assets/images`.
+
+Le mode Expédition propose des étages Picross, des boss tous les cinq étages,
+des pièces et sceaux persistants, trois classes, des reliques à débloquer et des
+boosts temporaires achetés entre les étages.
+
+Lancer l'application avec `npm run dev`, vérifier les types avec `npm run lint`
+et construire la version de production avec `npm run build`.
+
+L'application est installable comme PWA et met en cache son interface et les
+ressources déjà consultées pour une reprise hors ligne. Le workflow
+`.github/workflows/deploy-pages.yml` publie automatiquement `main` sur GitHub
+Pages. Dans les paramètres du dépôt, choisir **Settings → Pages → GitHub Actions**.
+Le chemin du projet est déduit de `GITHUB_REPOSITORY`; définir `VITE_BASE_PATH`
+uniquement si le site utilise un domaine personnalisé ou un chemin différent.

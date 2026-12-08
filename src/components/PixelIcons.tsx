@@ -57,121 +57,197 @@ export const PixelFillToolIcon: React.FC<IconProps> = ({ className = 'w-6 h-6' }
 export const PixelCrossToolIcon: React.FC<IconProps> = ({ className = 'w-6 h-6' }) => (
   <svg
     viewBox="0 0 24 24"
-    shapeRendering="crispEdges"
     className={className}
     aria-hidden="true"
   >
-    {/* Dark Obsidian Outline Backing for Iron Cross */}
-    <rect x="3" y="3" width="5" height="4" fill="#0B0E14" />
-    <rect x="16" y="3" width="5" height="4" fill="#0B0E14" />
-    <rect x="5" y="5" width="5" height="4" fill="#0B0E14" />
-    <rect x="14" y="5" width="5" height="4" fill="#0B0E14" />
-    <rect x="7" y="7" width="10" height="10" fill="#0B0E14" />
-    <rect x="5" y="15" width="5" height="4" fill="#0B0E14" />
-    <rect x="14" y="15" width="5" height="4" fill="#0B0E14" />
-    <rect x="3" y="17" width="5" height="4" fill="#0B0E14" />
-    <rect x="16" y="17" width="5" height="4" fill="#0B0E14" />
+    <defs>
+      <linearGradient id="cross-steel" x1="5" y1="3" x2="19" y2="21">
+        <stop stopColor="#F1F5F9" />
+        <stop offset=".42" stopColor="#94A3B8" />
+        <stop offset="1" stopColor="#334155" />
+      </linearGradient>
+      <linearGradient id="cross-bronze" x1="8" y1="5" x2="17" y2="19">
+        <stop stopColor="#FDE68A" />
+        <stop offset=".5" stopColor="#D97706" />
+        <stop offset="1" stopColor="#78350F" />
+      </linearGradient>
+    </defs>
 
-    {/* Forged Steel Diagonal Arms */}
-    <rect x="4" y="4" width="3" height="2" fill="#94A3B8" />
-    <rect x="4" y="4" width="3" height="1" fill="#E2E8F0" />
-    <rect x="6" y="6" width="3" height="2" fill="#94A3B8" />
-    <rect x="6" y="6" width="2" height="1" fill="#E2E8F0" />
-
-    <rect x="17" y="4" width="3" height="2" fill="#94A3B8" />
-    <rect x="17" y="4" width="3" height="1" fill="#E2E8F0" />
-    <rect x="15" y="6" width="3" height="2" fill="#64748B" />
-    <rect x="15" y="6" width="2" height="1" fill="#CBD5E1" />
-
-    <rect x="8" y="8" width="8" height="8" fill="#64748B" />
-    <rect x="8" y="8" width="8" height="1" fill="#CBD5E1" />
-    <rect x="8" y="8" width="1" height="8" fill="#CBD5E1" />
-    <rect x="8" y="15" width="8" height="1" fill="#334155" />
-    <rect x="15" y="8" width="1" height="8" fill="#334155" />
-
-    <rect x="6" y="16" width="3" height="2" fill="#64748B" />
-    <rect x="4" y="18" width="3" height="2" fill="#475569" />
-    <rect x="4" y="18" width="2" height="1" fill="#94A3B8" />
-
-    <rect x="15" y="16" width="3" height="2" fill="#475569" />
-    <rect x="17" y="18" width="3" height="2" fill="#334155" />
-    <rect x="17" y="18" width="2" height="1" fill="#64748B" />
-
-    {/* Forged Gold & Ruby Center Boss */}
-    <rect x="10" y="10" width="4" height="4" fill="#D97706" />
-    <rect x="10" y="10" width="4" height="1" fill="#FDE68A" />
-    <rect x="11" y="11" width="2" height="2" fill="#EF4444" />
-    <rect x="11" y="11" width="1" height="1" fill="#FCA5A5" />
+    <path
+      d="M4.2 3.1 7.3 2l4.8 5 4.8-5L20 3.1l-5.1 5.4 5.1 5.4-3.1 1.1-4.8-5-4.8 5-3.1-1.1 5.1-5.4z"
+      fill="#0B0E14"
+      stroke="#0B0E14"
+      strokeWidth="2"
+      strokeLinejoin="bevel"
+    />
+    <path
+      d="M4.2 3.1 7.3 2l4.8 5 4.8-5L20 3.1l-5.1 5.4 5.1 5.4-3.1 1.1-4.8-5-4.8 5-3.1-1.1 5.1-5.4z"
+      fill="url(#cross-steel)"
+      stroke="#1E293B"
+      strokeWidth=".7"
+      strokeLinejoin="bevel"
+    />
+    <path
+      d="m6 3.3 5.1 5.3m6.9-5.3-5.1 5.3m-6.9 5.1 5.1-5.3m6.9 5.3-5.1-5.3"
+      fill="none"
+      stroke="#F8FAFC"
+      strokeOpacity=".78"
+      strokeWidth=".8"
+      strokeLinecap="round"
+    />
+    <path
+      d="m7.2 5.5 1.5 1.6m6.6-1.6-1.5 1.6m-5.1 3.2-1.5 1.6m8.1-1.6 1.5 1.6"
+      fill="none"
+      stroke="url(#cross-bronze)"
+      strokeWidth="1.5"
+      strokeLinecap="square"
+    />
+    <path
+      d="m12 7.8 3.7 2.7-3.7 5.7-3.7-5.7z"
+      fill="#0B0E14"
+      stroke="#0B0E14"
+      strokeWidth="1.8"
+      strokeLinejoin="round"
+    />
+    <path
+      d="m12 8.5 3 2.1-3 4.6-3-4.6z"
+      fill="url(#cross-bronze)"
+      stroke="#FDE68A"
+      strokeWidth=".55"
+      strokeLinejoin="round"
+    />
+    <path d="m12 9.5 1.4 1.1-1.4 2.4-1.4-2.4z" fill="#EF4444" />
+    <circle cx="12" cy="10.6" r=".55" fill="#FECACA" />
   </svg>
 );
 
 export const PixelUndoToolIcon: React.FC<IconProps> = ({ className = 'w-6 h-6' }) => (
   <svg
     viewBox="0 0 24 24"
-    shapeRendering="crispEdges"
     className={className}
     aria-hidden="true"
   >
-    {/* Dark Outline */}
-    <rect x="7" y="4" width="3" height="3" fill="#0B0E14" />
-    <rect x="5" y="6" width="3" height="3" fill="#0B0E14" />
-    <rect x="2" y="8" width="15" height="5" fill="#0B0E14" />
-    <rect x="5" y="12" width="3" height="3" fill="#0B0E14" />
-    <rect x="7" y="14" width="3" height="3" fill="#0B0E14" />
-    <rect x="15" y="9" width="6" height="9" fill="#0B0E14" />
-    <rect x="11" y="16" width="9" height="4" fill="#0B0E14" />
+    <defs>
+      <linearGradient id="undo-steel" x1="5" y1="4" x2="18" y2="20">
+        <stop stopColor="#F1F5F9" />
+        <stop offset=".45" stopColor="#94A3B8" />
+        <stop offset="1" stopColor="#475569" />
+      </linearGradient>
+      <linearGradient id="undo-gold" x1="4" y1="5" x2="19" y2="19">
+        <stop stopColor="#FDE68A" />
+        <stop offset=".52" stopColor="#F59E0B" />
+        <stop offset="1" stopColor="#92400E" />
+      </linearGradient>
+    </defs>
 
-    {/* Forged Steel Arrowhead Left */}
-    <rect x="8" y="5" width="2" height="2" fill="#CBD5E1" />
-    <rect x="6" y="7" width="4" height="2" fill="#94A3B8" />
-    <rect x="3" y="9" width="7" height="3" fill="#94A3B8" />
-    <rect x="3" y="9" width="7" height="1" fill="#E2E8F0" />
-    <rect x="6" y="12" width="4" height="2" fill="#64748B" />
-    <rect x="8" y="14" width="2" height="2" fill="#475569" />
-
-    {/* Gold Collar & Curved Bronze-Gold Shaft */}
-    <rect x="10" y="9" width="2" height="3" fill="#FDE68A" />
-    <rect x="12" y="9" width="6" height="3" fill="#F59E0B" />
-    <rect x="12" y="9" width="6" height="1" fill="#FDE68A" />
-    <rect x="17" y="10" width="3" height="7" fill="#D97706" />
-    <rect x="19" y="11" width="1" height="5" fill="#92400E" />
-    <rect x="12" y="17" width="7" height="2" fill="#B45309" />
-    <rect x="12" y="17" width="6" height="1" fill="#F59E0B" />
+    <path
+      d="M8.2 5.1A8.1 8.1 0 1 1 4.5 13"
+      fill="none"
+      stroke="#0B0E14"
+      strokeWidth="5"
+      strokeLinecap="square"
+    />
+    <path
+      d="M8.2 5.1A8.1 8.1 0 1 1 4.5 13"
+      fill="none"
+      stroke="url(#undo-gold)"
+      strokeWidth="3.1"
+      strokeLinecap="square"
+    />
+    <path
+      d="M8.1 5.3A7.8 7.8 0 0 1 18 7.1"
+      fill="none"
+      stroke="#FFF1B8"
+      strokeOpacity=".8"
+      strokeWidth=".8"
+      strokeLinecap="round"
+    />
+    <path
+      d="m3.3 8.6 5.9-1.2-2.3 5.5z"
+      fill="#0B0E14"
+      stroke="#0B0E14"
+      strokeWidth="1.4"
+      strokeLinejoin="round"
+    />
+    <path d="m3.8 8.7 4.7-1-1.9 4.3z" fill="url(#undo-steel)" />
+    <path d="m4.2 8.8 3.1-.7-1.2 2.7z" fill="#F8FAFC" fillOpacity=".8" />
+    <path
+      d="m12.2 8.1 3.4 2.4v4l-3.4 2.3-3.4-2.3v-4z"
+      fill="#0B0E14"
+      stroke="#F59E0B"
+      strokeWidth="1.1"
+      strokeLinejoin="round"
+    />
+    <path d="m12.2 9.3 2.2 1.6v2.7l-2.2 1.5L10 13.6v-2.7z" fill="#334155" />
+    <path d="m12.2 10.1 1.2 1.1-1.2 2-1.2-2z" fill="#FDE68A" />
+    <circle cx="12.2" cy="11.1" r=".45" fill="#FFFBEB" />
+    <circle cx="12.2" cy="14.1" r=".5" fill="#D97706" />
   </svg>
 );
 
 export const PixelRedoToolIcon: React.FC<IconProps> = ({ className = 'w-6 h-6' }) => (
   <svg
     viewBox="0 0 24 24"
-    shapeRendering="crispEdges"
     className={className}
     aria-hidden="true"
   >
-    {/* Dark Outline */}
-    <rect x="14" y="4" width="3" height="3" fill="#0B0E14" />
-    <rect x="16" y="6" width="3" height="3" fill="#0B0E14" />
-    <rect x="7" y="8" width="15" height="5" fill="#0B0E14" />
-    <rect x="16" y="12" width="3" height="3" fill="#0B0E14" />
-    <rect x="14" y="14" width="3" height="3" fill="#0B0E14" />
-    <rect x="3" y="9" width="6" height="9" fill="#0B0E14" />
-    <rect x="4" y="16" width="9" height="4" fill="#0B0E14" />
+    <defs>
+      <linearGradient id="redo-steel" x1="6" y1="4" x2="19" y2="20">
+        <stop stopColor="#F1F5F9" />
+        <stop offset=".45" stopColor="#94A3B8" />
+        <stop offset="1" stopColor="#475569" />
+      </linearGradient>
+      <linearGradient id="redo-gold" x1="5" y1="5" x2="20" y2="19">
+        <stop stopColor="#FDE68A" />
+        <stop offset=".52" stopColor="#F59E0B" />
+        <stop offset="1" stopColor="#92400E" />
+      </linearGradient>
+    </defs>
 
-    {/* Forged Steel Arrowhead Right */}
-    <rect x="14" y="5" width="2" height="2" fill="#CBD5E1" />
-    <rect x="14" y="7" width="4" height="2" fill="#94A3B8" />
-    <rect x="14" y="9" width="7" height="3" fill="#94A3B8" />
-    <rect x="14" y="9" width="7" height="1" fill="#E2E8F0" />
-    <rect x="14" y="12" width="4" height="2" fill="#64748B" />
-    <rect x="14" y="14" width="2" height="2" fill="#475569" />
-
-    {/* Gold Collar & Curved Bronze-Gold Shaft */}
-    <rect x="12" y="9" width="2" height="3" fill="#FDE68A" />
-    <rect x="6" y="9" width="6" height="3" fill="#F59E0B" />
-    <rect x="6" y="9" width="6" height="1" fill="#FDE68A" />
-    <rect x="4" y="10" width="3" height="7" fill="#D97706" />
-    <rect x="4" y="11" width="1" height="5" fill="#F59E0B" />
-    <rect x="5" y="17" width="7" height="2" fill="#B45309" />
-    <rect x="6" y="17" width="6" height="1" fill="#F59E0B" />
+    <g transform="translate(24 0) scale(-1 1)">
+      <path
+        d="M8.2 5.1A8.1 8.1 0 1 1 4.5 13"
+        fill="none"
+        stroke="#0B0E14"
+        strokeWidth="5"
+        strokeLinecap="square"
+      />
+      <path
+        d="M8.2 5.1A8.1 8.1 0 1 1 4.5 13"
+        fill="none"
+        stroke="url(#redo-gold)"
+        strokeWidth="3.1"
+        strokeLinecap="square"
+      />
+      <path
+        d="M8.1 5.3A7.8 7.8 0 0 1 18 7.1"
+        fill="none"
+        stroke="#FFF1B8"
+        strokeOpacity=".8"
+        strokeWidth=".8"
+        strokeLinecap="round"
+      />
+      <path
+        d="m3.3 8.6 5.9-1.2-2.3 5.5z"
+        fill="#0B0E14"
+        stroke="#0B0E14"
+        strokeWidth="1.4"
+        strokeLinejoin="round"
+      />
+      <path d="m3.8 8.7 4.7-1-1.9 4.3z" fill="url(#redo-steel)" />
+      <path d="m4.2 8.8 3.1-.7-1.2 2.7z" fill="#F8FAFC" fillOpacity=".8" />
+      <path
+        d="m12.2 8.1 3.4 2.4v4l-3.4 2.3-3.4-2.3v-4z"
+        fill="#0B0E14"
+        stroke="#F59E0B"
+        strokeWidth="1.1"
+        strokeLinejoin="round"
+      />
+      <path d="m12.2 9.3 2.2 1.6v2.7l-2.2 1.5L10 13.6v-2.7z" fill="#334155" />
+      <path d="m12.2 10.1 1.2 1.1-1.2 2-1.2-2z" fill="#FDE68A" />
+      <circle cx="12.2" cy="11.1" r=".45" fill="#FFFBEB" />
+      <circle cx="12.2" cy="14.1" r=".5" fill="#D97706" />
+    </g>
   </svg>
 );
 

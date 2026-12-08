@@ -25,8 +25,54 @@ export interface PlayerPreferences {
   soundEnabled: boolean;
 }
 
+export type CampaignClassId = 'prospector' | 'warden' | 'runecaster';
+export type CampaignRelicId =
+  | 'mithril-pickaxe'
+  | 'rune-compass'
+  | 'ember-heart';
+export type CampaignBoostId = 'rune-hint' | 'iron-ward' | 'lucky-ore';
+
+export interface CampaignProfile {
+  gold: number;
+  bestFloor: number;
+  bossSigils: number;
+  selectedClass: CampaignClassId;
+  ownedRelics: CampaignRelicId[];
+  equippedRelic: CampaignRelicId | null;
+}
+
+export interface CampaignRunState {
+  floor: number;
+  hearts: number;
+  maxHearts: number;
+  freeHints: number;
+  wardCharges: number;
+  rewardMultiplier: number;
+  betweenFloors: boolean;
+}
+
+export interface CampaignReward {
+  gold: number;
+  bossSigils: number;
+  floor: number;
+  boss: boolean;
+}
+
+export const CAMPAIGN_BOOST_COSTS: Record<CampaignBoostId, number> = {
+  'rune-hint': 25,
+  'iron-ward': 35,
+  'lucky-ore': 30,
+};
+
+export const CAMPAIGN_RELIC_COSTS: Record<CampaignRelicId, number> = {
+  'mithril-pickaxe': 120,
+  'rune-compass': 150,
+  'ember-heart': 180,
+};
+
 const STATS_KEY = 'kurogrid_stats_v1';
 const PREFS_KEY = 'kurogrid_prefs_v1';
+const CAMPAIGN_KEY = 'kurogrid_campaign_v1';
 
 const DEFAULT_STATS: PlayerStats = {
   totalSolved: 0,
@@ -42,6 +88,70 @@ const DEFAULT_PREFS: PlayerPreferences = {
   autoCrossCompleted: true,
   soundEnabled: true,
 };
+
+const DEFAULT_CAMPAIGN: CampaignProfile = {
+  gold: 80,
+  bestFloor: 1,
+  bossSigils: 0,
+  selectedClass: 'prospector',
+  ownedRelics: [],
+  equippedRelic: null,
+};
+
+const CAMPAIGN_CLASSES: CampaignClassId[] = [
+  'prospector',
+  'warden',
+  'runecaster',
+];
+const CAMPAIGN_RELICS: CampaignRelicId[] = [
+  'mithril-pickaxe',
+  'rune-compass',
+  'ember-heart',
+];
+
+const isCampaignClassId = (value: unknown): value is CampaignClassId =>
+  typeof value === 'string' &&
+  CAMPAIGN_CLASSES.some((classId) => classId === value);
+const isCampaignRelicId = (value: unknown): value is CampaignRelicId =>
+  typeof value === 'string' &&
+  CAMPAIGN_RELICS.some((relicId) => relicId === value);
+
+export function loadCampaignProfile(): CampaignProfile {
+  try {
+    const raw = localStorage.getItem(CAMPAIGN_KEY);
+    if (!raw) return { ...DEFAULT_CAMPAIGN };
+    const parsed = JSON.parse(raw) as Partial<CampaignProfile>;
+    const ownedRelics = Array.isArray(parsed.ownedRelics)
+      ? parsed.ownedRelics.filter(isCampaignRelicId)
+      : [];
+    const selectedClass = isCampaignClassId(parsed.selectedClass)
+      ? parsed.selectedClass
+      : DEFAULT_CAMPAIGN.selectedClass;
+
+    return {
+      gold: Math.max(0, Math.floor(Number(parsed.gold) || 0)),
+      bestFloor: Math.max(1, Math.floor(Number(parsed.bestFloor) || 1)),
+      bossSigils: Math.max(0, Math.floor(Number(parsed.bossSigils) || 0)),
+      selectedClass,
+      ownedRelics,
+      equippedRelic:
+        isCampaignRelicId(parsed.equippedRelic) &&
+        ownedRelics.includes(parsed.equippedRelic)
+          ? parsed.equippedRelic
+          : null,
+    };
+  } catch {
+    return { ...DEFAULT_CAMPAIGN };
+  }
+}
+
+export function saveCampaignProfile(profile: CampaignProfile): void {
+  try {
+    localStorage.setItem(CAMPAIGN_KEY, JSON.stringify(profile));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
 
 export function loadStats(): PlayerStats {
   try {

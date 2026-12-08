@@ -1,10 +1,8 @@
 import React from 'react';
 import { Difficulty, GridSize, PicrossPuzzle } from '../utils/picross';
-import { PlayerStats } from '../utils/storage';
+import { CampaignReward, PlayerStats } from '../utils/storage';
 import { PIXEL_ASSETS, PixelSprite } from './AppPanels';
 import {
-  PixelBookIcon,
-  PixelChaliceIcon,
   PixelCrossIcon,
   PixelResetIcon,
   PixelZoomIcon,
@@ -45,6 +43,9 @@ interface VictoryModalProps {
   onReplaySame: () => void;
   onNewPuzzle: () => void;
   onCloseInspect: () => void;
+  campaignReward?: CampaignReward | null;
+  replayLabel?: string;
+  nextLabel?: string;
 }
 
 export const VictoryModal: React.FC<VictoryModalProps> = ({
@@ -56,6 +57,9 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
   onReplaySame,
   onNewPuzzle,
   onCloseInspect,
+  campaignReward,
+  replayLabel = 'Rejouer',
+  nextLabel = 'Suivante',
 }) => {
   const isNewBest =
     bestTimeForCategory !== undefined && elapsedSeconds <= bestTimeForCategory;
@@ -69,7 +73,7 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xs p-4"
+      className="dwarf-modal-enter fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xs p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="victory-title"
@@ -104,7 +108,7 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
         <div className="px-4 sm:px-5 pb-5 -mt-6 relative">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="w-14 h-14 overflow-hidden bg-[#0B0E14] shrink-0 shadow-lg">
+              <div className="dwarf-victory-relic w-14 h-14 overflow-hidden bg-[#0B0E14] shrink-0 shadow-lg">
                 <PixelSprite
                   src={PIXEL_ASSETS.chest}
                   alt="Coffre runique des Nains en pixel-art"
@@ -139,9 +143,24 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
             </div>
           </div>
 
+          {campaignReward && (
+            <div className="mt-4 flex items-center justify-between gap-3 border border-[#FBBF24]/35 bg-[#F59E0B]/10 px-3 py-2 text-sm">
+              <span className="font-bold text-[#FDE68A]">
+                {campaignReward.boss
+                  ? `Boss de l’étage ${campaignReward.floor} vaincu`
+                  : `Étage ${campaignReward.floor} terminé`}
+              </span>
+              <span className="shrink-0 font-mono font-bold text-[#FDE68A]">
+                +{campaignReward.gold} PO
+                {campaignReward.bossSigils > 0 &&
+                  ` · ${campaignReward.bossSigils} sceau`}
+              </span>
+            </div>
+          )}
+
           {/* Completed Pixel Art Relic Preview */}
           <div className="my-5 flex justify-center">
-            <div className="p-3 bg-[#0B0E14]">
+            <div className="dwarf-relic-socket">
               <div
                 className={`grid gap-px bg-[#1E2636] ${
                   puzzle.size === 5
@@ -177,7 +196,7 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-2 py-3.5 px-2 bg-[#10141D]/70 text-center">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-2 py-3.5 px-2 dwarf-stat-plate text-center">
             <div>
               <div className="text-xs text-[#94A3B8] mb-1">Temps</div>
               <div className="font-mono tabular-nums text-base font-bold text-[#F1F5F9]">
@@ -222,8 +241,8 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
             <button
               type="button"
               onClick={onReplaySame}
-              aria-label="Rejouer"
-              title="Rejouer"
+              aria-label={replayLabel}
+              title={replayLabel}
               className="relative min-w-[48px] min-h-[48px] inline-flex items-center justify-center text-[#E2E8F0] hover:text-white nine-slice-btn-iron active:translate-y-[1px] transition-all shrink-0"
             >
               <PixelResetIcon className="w-5 h-5" />
@@ -233,7 +252,7 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
               onClick={onNewPuzzle}
               className="relative flex-1 min-h-[48px] inline-flex items-center justify-center px-4 py-2 text-sm font-bold text-[#0B0E14] hover:brightness-105 nine-slice-btn-gold active:translate-y-[1px] transition-all whitespace-nowrap"
             >
-              Suivante
+              {nextLabel}
             </button>
           </div>
         </div>
@@ -243,6 +262,59 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
   );
 };
 
+interface RunDefeatModalProps {
+  floor: number;
+  onReturn: () => void;
+  onRestart: () => void;
+}
+
+export const RunDefeatModal: React.FC<RunDefeatModalProps> = ({
+  floor,
+  onReturn,
+  onRestart,
+}) => (
+  <div
+    className="dwarf-modal-enter fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xs p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="run-defeat-title"
+  >
+    <div className="max-w-sm w-full p-5 text-center nine-slice-panel">
+      <PixelSprite
+        src={PIXEL_ASSETS.dragon}
+        alt="Couronne de chef nain"
+        className="mx-auto mb-3 w-16 h-16"
+      />
+      <h2
+        id="run-defeat-title"
+        className="font-display text-xl font-bold text-[#FCA5A5]"
+      >
+        Expédition brisée
+      </h2>
+      <p className="mt-2 text-sm text-[#CBD5E1]">
+        Les galeries de l’étage {floor} ont eu raison de vous. Vos pièces et
+        sceaux restent acquis.
+      </p>
+      <div className="mt-5 grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          onClick={onReturn}
+          className="min-h-11 px-3 text-sm font-bold text-[#E2E8F0] nine-slice-btn-iron"
+        >
+          Retour à la carte
+        </button>
+        <button
+          type="button"
+          onClick={onRestart}
+          className="min-h-11 px-3 text-sm font-bold text-[#451A03] nine-slice-btn-gold"
+        >
+          Nouvelle run
+        </button>
+      </div>
+    </div>
+  </div>
+);
+
 interface RulesModalProps {
   onClose: () => void;
 }
@@ -250,7 +322,7 @@ interface RulesModalProps {
 export const RulesModal: React.FC<RulesModalProps> = ({ onClose }) => {
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xs p-4"
+      className="dwarf-modal-enter fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xs p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="rules-title"
@@ -276,7 +348,11 @@ export const RulesModal: React.FC<RulesModalProps> = ({ onClose }) => {
             <PixelCrossIcon className="w-4 h-4" />
           </button>
           <div className="absolute bottom-3 left-5 flex items-center gap-2.5">
-            <PixelBookIcon className="w-5 h-5 text-[#FBBF24]" />
+            <PixelSprite
+              src={PIXEL_ASSETS.scroll}
+              alt=""
+              className="dwarf-icon-sprite w-6 h-6 shrink-0"
+            />
             <h2 id="rules-title" className="text-xl font-bold text-[#FDE68A]">
               Grimoire des Nains
             </h2>
@@ -360,7 +436,7 @@ export const StatsModal: React.FC<StatsModalProps> = ({
 }) => {
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xs p-4"
+      className="dwarf-modal-enter fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xs p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="stats-title"
@@ -386,7 +462,11 @@ export const StatsModal: React.FC<StatsModalProps> = ({
             <PixelCrossIcon className="w-4 h-4" />
           </button>
           <div className="absolute bottom-3 left-5 flex items-center gap-2.5">
-            <PixelChaliceIcon className="w-5 h-5 text-[#FBBF24]" />
+            <PixelSprite
+              src={PIXEL_ASSETS.trophy}
+              alt=""
+              className="dwarf-icon-sprite w-6 h-6 shrink-0"
+            />
             <h2 id="stats-title" className="text-xl font-bold text-[#FDE68A]">
               Annales des Nains
             </h2>
@@ -399,7 +479,7 @@ export const StatsModal: React.FC<StatsModalProps> = ({
 
         <div className="p-5 sm:p-6">
           <div className="grid grid-cols-2 gap-3 pb-5">
-            <div className="flex items-center gap-3">
+            <div className="dwarf-stat-card flex items-center gap-3 p-2">
               <div className="w-10 h-10 overflow-hidden bg-[#10141D] shrink-0">
                 <PixelSprite
                   src={PIXEL_ASSETS.trophy}
@@ -414,7 +494,7 @@ export const StatsModal: React.FC<StatsModalProps> = ({
                 </div>
               </div>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="dwarf-stat-card flex items-center gap-3 p-2">
               <div className="w-10 h-10 overflow-hidden bg-[#10141D] shrink-0">
                 <PixelSprite
                   src={PIXEL_ASSETS.flame}
@@ -437,7 +517,7 @@ export const StatsModal: React.FC<StatsModalProps> = ({
             </h3>
             <div className="overflow-x-auto bg-[#10141D]/55">
               <table className="w-full text-left text-sm">
-                <thead className="bg-[#10141D] text-xs text-[#94A3B8]">
+                <thead className="dwarf-stat-table-head text-xs text-[#CBD5E1]">
                   <tr>
                     <th className="py-2.5 px-3 font-medium">Format</th>
                     {DIFFS.map((d) => (

@@ -5,13 +5,22 @@ import path from 'path';
 import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
+  const repositoryName = process.env.GITHUB_REPOSITORY?.split('/')[1];
+  const base =
+    process.env.VITE_BASE_PATH ??
+    (process.env.GITHUB_ACTIONS === 'true' &&
+    repositoryName &&
+    !repositoryName.endsWith('.github.io')
+      ? `/${repositoryName}/`
+      : '/');
+
   return {
+    base,
     plugins: [
       react(),
       tailwindcss(),
-      // Copies src/assets into dist/ so root-relative URLs like
-      // "/src/assets/images/..." (e.g. generate_image output) still resolve
-      // in production builds. Do not remove.
+      // Keep assets referenced by PIXEL_ASSETS available below Vite's base path.
+      // Do not remove.
       {
         name: 'copy-unbundled-src-assets',
         apply: 'build',

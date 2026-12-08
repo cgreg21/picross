@@ -12,6 +12,7 @@ export interface HoverInspection {
 
 interface PicrossBoardProps {
   size: GridSize;
+  generationKey: string;
   playerGrid: CellState[][];
   rowClues: number[][];
   colClues: number[][];
@@ -62,39 +63,20 @@ interface PulseRing {
   color: string;
 }
 
-interface SizeStyleConfig {
-  gridBox: string;
-  rowH: string;
-  colClueW: string;
-  clueText: string;
-}
+const GRID_SIZE_LIMITS: Record<
+  GridSize,
+  { mobile: number; tablet: number; desktop: number }
+> = {
+  5: { mobile: 230, tablet: 260, desktop: 260 },
+  10: { mobile: 260, tablet: 360, desktop: 360 },
+  15: { mobile: 285, tablet: 420, desktop: 420 },
+  20: { mobile: 300, tablet: 460, desktop: 520 },
+};
 
-const SIZE_CLASSES_STANDARD: Record<GridSize, SizeStyleConfig> = {
-  5: {
-    gridBox: 'w-[230px] h-[230px] sm:w-[260px] sm:h-[260px]',
-    rowH: 'h-[46px] sm:h-13',
-    colClueW: 'w-[46px] sm:w-13',
-    clueText: 'text-base sm:text-lg',
-  },
-  10: {
-    gridBox: 'w-[260px] h-[260px] sm:w-[360px] sm:h-[360px]',
-    rowH: 'h-[26px] sm:h-9',
-    colClueW: 'w-[26px] sm:w-9',
-    clueText: 'text-sm sm:text-base',
-  },
-  15: {
-    gridBox: 'w-[285px] h-[285px] sm:w-[420px] sm:h-[420px]',
-    rowH: 'h-[19px] sm:h-7',
-    colClueW: 'w-[19px] sm:w-7',
-    clueText: 'text-xs sm:text-sm',
-  },
-  20: {
-    gridBox:
-      'w-[300px] h-[300px] sm:w-[460px] sm:h-[460px] lg:w-[520px] lg:h-[520px]',
-    rowH: 'h-[15px] sm:h-[23px] lg:h-[26px]',
-    colClueW: 'w-[15px] sm:w-[23px] lg:w-[26px]',
-    clueText: 'text-[10px] sm:text-xs lg:text-sm tracking-[-0.04em] sm:tracking-normal',
-  },
+const getMaxGridSize = (size: GridSize, viewportWidth: number) => {
+  const limits = GRID_SIZE_LIMITS[size];
+  if (viewportWidth < 640) return limits.mobile;
+  return viewportWidth < 1024 ? limits.tablet : limits.desktop;
 };
 
 const FILL_PARTICLE_COLORS = [
@@ -121,9 +103,12 @@ const CROSS_RECTS: Array<[number, number, number, number]> = [
 ];
 
 const MAX_PARTICLES = 280;
+const GENERATION_ANIMATION_DURATION = 780;
+const VICTORY_ANIMATION_DURATION = 1300;
 
 export const PicrossBoard: React.FC<PicrossBoardProps> = ({
   size,
+  generationKey,
   playerGrid,
   rowClues,
   colClues,
@@ -139,8 +124,28 @@ export const PicrossBoard: React.FC<PicrossBoardProps> = ({
   const [dragCount, setDragCount] = useState<number>(0);
   const [dragAxis, setDragAxis] = useState<DragAxis>('none');
 
+  const boardContainerRef = useRef<HTMLDivElement | null>(null);
   const gridRef = useRef<HTMLDivElement | null>(null);
+  const rowClueBedRef = useRef<HTMLDivElement | null>(null);
+  const coordinateBedRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [gridSizePx, setGridSizePx] = useState(() =>
+    typeof window === 'undefined'
+      ? GRID_SIZE_LIMITS[size].mobile
+      : getMaxGridSize(size, window.innerWidth)
+  );
+  const maxColumnClueCount = Math.max(
+    1,
+    ...colClues.map((clues) => clues.length)
+  );
+  const cellSizePx = gridSizePx / size;
+  const minClueFontSize = size >= 15 ? 8 : size === 10 ? 9 : 12;
+  const maxClueFontSize =
+    size === 5 ? 18 : size === 10 ? 16 : size === 15 ? 14 : 12;
+  const clueFontSize = Math.max(
+    minClueFontSize,
+    Math.min(maxClueFontSize, Math.round(cellSizePx * 0.62))
+  );
   const canvasCssSizeRef = useRef<{ width: number; height: number }>({
     width: 0,
     height: 0,
@@ -152,6 +157,9 @@ export const PicrossBoard: React.FC<PicrossBoardProps> = ({
   const prevGridRef = useRef<CellState[][] | null>(null);
   const prevSizeRef = useRef<GridSize>(size);
   const prevSolvedRef = useRef<boolean>(isSolved);
+  const seenGenerationKeyRef = useRef<string | null>(null);
+  const gridGenerationStartRef = useRef<number>(0);
+  const victoryStartRef = useRef<number>(0);
 
   const hoveredRef = useRef(hovered);
   hoveredRef.current = hovered;
@@ -171,6 +179,63 @@ export const PicrossBoard: React.FC<PicrossBoardProps> = ({
   hintCellRef.current = hintCell;
   const hintStartRef = useRef<number>(0);
   const lastHintKeyRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const container = boardContainerRef.current;
+    if (!container) return;
+
+    const updateGridSize = () => {
+      const containerWidth = container.getBoundingClientRect().width;
+      if (containerWidth <= 0) return;
+
+      const fallbackClueWidth = { 5: 38, 10: 46, 15: 56, 20: 64 }[size];
+      const rowClueWidth = rowClueBedRef.current?.getBoundingClientRect().width ?? 0;
+      const coordinateWidth =
+        coordinateBedRef.current?.getBoundingClientRect().width ?? 0;
+      const clueWidth = Math.max(
+        fallbackClueWidth,
+        rowClueWidth,
+        coordinateWidth
+      );
+      const widthLimit = containerWidth - clueWidth - 24;
+      const chromeHeight = window.innerWidth < 1024 ? 250 : 220;
+      const heightLimit =
+        (window.innerHeight - chromeHeight - 24) /
+        (1 + maxColumnClueCount / size);
+      const minimumGridSize = size * 8;
+      const nextGridSize = Math.floor(
+        Math.max(
+          minimumGridSize,
+          Math.min(
+            getMaxGridSize(size, window.innerWidth),
+            widthLimit,
+            heightLimit
+          )
+        )
+      );
+
+      setGridSizePx((current) =>
+        Math.abs(current - nextGridSize) > 1 ? nextGridSize : current
+      );
+    };
+
+    updateGridSize();
+    window.addEventListener('resize', updateGridSize);
+
+    if (typeof ResizeObserver === 'undefined') {
+      return () => window.removeEventListener('resize', updateGridSize);
+    }
+
+    const resizeObserver = new ResizeObserver(updateGridSize);
+    resizeObserver.observe(container);
+    if (rowClueBedRef.current) resizeObserver.observe(rowClueBedRef.current);
+    if (coordinateBedRef.current) resizeObserver.observe(coordinateBedRef.current);
+
+    return () => {
+      window.removeEventListener('resize', updateGridSize);
+      resizeObserver.disconnect();
+    };
+  }, [colClues, maxColumnClueCount, size]);
 
   const particlesRef = useRef<Particle[]>([]);
   const pulseRingsRef = useRef<PulseRing[]>([]);
@@ -275,10 +340,31 @@ export const PicrossBoard: React.FC<PicrossBoardProps> = ({
       const reduced = prefersReducedMotion();
 
       let needsMoreFrames = false;
+      const animateHover = currentHover !== null && !reduced && !solved;
+      const hoverWave = (Math.sin(now / 260) + 1) / 2;
+      const generationElapsed =
+        gridGenerationStartRef.current > 0
+          ? now - gridGenerationStartRef.current
+          : GENERATION_ANIMATION_DURATION;
+      const generationActive =
+        !reduced &&
+        generationElapsed >= 0 &&
+        generationElapsed < GENERATION_ANIMATION_DURATION;
+      const victoryElapsed =
+        victoryStartRef.current > 0 ? now - victoryStartRef.current : Infinity;
+      const victoryActive =
+        !reduced &&
+        victoryElapsed >= 0 &&
+        victoryElapsed < VICTORY_ANIMATION_DURATION;
+      if (animateHover) {
+        needsMoreFrames = true;
+      }
+      if (generationActive || victoryActive) {
+        needsMoreFrames = true;
+      }
 
-      // 1. Base stone background
-      ctx.fillStyle = '#0F131C';
-      ctx.fillRect(0, 0, width, height);
+      // 1. Clear the canvas so the forged-iron texture beneath it remains visible.
+      ctx.clearRect(0, 0, width, height);
 
       // 2. Cells (backgrounds, hover states, filled blocks, crossed marks)
       for (let r = 0; r < size; r++) {
@@ -302,15 +388,18 @@ export const PicrossBoard: React.FC<PicrossBoardProps> = ({
             ctx.fillStyle = 'rgba(127, 29, 29, 0.65)';
             ctx.fillRect(x, y, w, h);
           } else if (isExactHover && cell === 'empty') {
-            ctx.fillStyle = 'rgba(245, 158, 11, 0.2)';
+            const hoverAlpha = reduced ? 0.2 : 0.12 + hoverWave * 0.1;
+            ctx.fillStyle = `rgba(245, 158, 11, ${hoverAlpha.toFixed(2)})`;
             ctx.fillRect(x, y, w, h);
           } else if (isRowOrColHovered && cell === 'empty') {
             ctx.fillStyle = '#19202F';
             ctx.fillRect(x, y, w, h);
           } else {
-            ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
-            ctx.fillRect(x, y, w, 1);
-            ctx.fillRect(x, y, 1, h);
+            ctx.fillStyle = 'rgba(9, 15, 23, 0.22)';
+            ctx.fillRect(x, y, w, h);
+            ctx.fillStyle = 'rgba(182, 198, 219, 0.045)';
+            ctx.fillRect(x + 1, y + 1, Math.max(0, w - 1), 1);
+            ctx.fillRect(x + 1, y + 1, 1, Math.max(0, h - 1));
           }
 
           // Error shake offset
@@ -411,11 +500,61 @@ export const PicrossBoard: React.FC<PicrossBoardProps> = ({
         const px = Math.round(i * cellW);
         const py = Math.round(i * cellH);
 
-        ctx.fillStyle = isFive ? '#53627E' : '#222A3B';
+        ctx.fillStyle = isFive
+          ? 'rgba(174, 132, 76, 0.62)'
+          : 'rgba(97, 113, 135, 0.48)';
         const lineThick = isFive ? 2 : 1;
 
         ctx.fillRect(px - 1, 0, lineThick, height);
         ctx.fillRect(0, py - 1, width, lineThick);
+      }
+
+      // Run a forge-light scan across the board as a new puzzle appears.
+      if (generationActive) {
+        const progress = generationElapsed / GENERATION_ANIMATION_DURATION;
+        const scanY = progress * height;
+        const glowHeight = Math.max(4, cellH * 0.8);
+        const alpha = 0.14 * (1 - progress);
+        ctx.save();
+        ctx.fillStyle = `rgba(245, 158, 11, ${alpha.toFixed(2)})`;
+        ctx.fillRect(
+          0,
+          Math.max(0, scanY - glowHeight / 2),
+          width,
+          Math.min(glowHeight, height - Math.max(0, scanY - glowHeight / 2))
+        );
+        ctx.shadowColor = '#FDE68A';
+        ctx.shadowBlur = 7;
+        ctx.fillStyle = `rgba(253, 230, 138, ${(0.45 * (1 - progress)).toFixed(2)})`;
+        ctx.fillRect(0, Math.max(0, scanY - 1), width, 2);
+        ctx.restore();
+      }
+
+      // Layer expanding emerald and gold seals over the completed grid.
+      if (victoryActive) {
+        const progress = victoryElapsed / VICTORY_ANIMATION_DURATION;
+        ctx.save();
+        ctx.globalAlpha = (1 - progress) * 0.12;
+        ctx.fillStyle = '#34D399';
+        ctx.fillRect(0, 0, width, height);
+
+        for (let ring = 0; ring < 3; ring++) {
+          const ringProgress = (victoryElapsed - ring * 150) / 900;
+          if (ringProgress < 0 || ringProgress >= 1) continue;
+
+          const ringWidth = width * ringProgress;
+          const ringHeight = height * ringProgress;
+          ctx.globalAlpha = (1 - ringProgress) * 0.8;
+          ctx.strokeStyle = ring % 2 === 0 ? '#FDE68A' : '#6EE7B7';
+          ctx.lineWidth = Math.max(1, cellW * 0.08);
+          ctx.strokeRect(
+            (width - ringWidth) / 2,
+            (height - ringHeight) / 2,
+            ringWidth,
+            ringHeight
+          );
+        }
+        ctx.restore();
       }
 
       // 4. Hint Pulse Highlight
@@ -438,15 +577,20 @@ export const PicrossBoard: React.FC<PicrossBoardProps> = ({
         ctx.strokeRect(x + 1, y + 1, Math.max(2, w - 2), Math.max(2, h - 2));
       }
 
-      // 5. Keyboard Focus Indicator
-      if (kbFocus && currentHover) {
+      // 5. Animated Rune Focus
+      if (currentHover && !solved) {
         const x = Math.round(currentHover.c * cellW);
         const y = Math.round(currentHover.r * cellH);
         const w = Math.round((currentHover.c + 1) * cellW) - x;
         const h = Math.round((currentHover.r + 1) * cellH) - y;
-        ctx.strokeStyle = '#FBBF24';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(x + 1, y + 1, Math.max(2, w - 2), Math.max(2, h - 2));
+        const pulse = reduced ? 0.9 : 0.52 + hoverWave * 0.34;
+        ctx.save();
+        ctx.shadowColor = 'rgba(245, 158, 11, 0.7)';
+        ctx.shadowBlur = animateHover ? 3 + hoverWave * 4 : 0;
+        ctx.strokeStyle = `rgba(253, 230, 138, ${pulse.toFixed(2)})`;
+        ctx.lineWidth = kbFocus ? 2 : 1.5;
+        ctx.strokeRect(x + 1.5, y + 1.5, Math.max(2, w - 3), Math.max(2, h - 3));
+        ctx.restore();
       }
 
       // 6. Expanding Pixel Shockwave Rings on Fill
@@ -530,6 +674,15 @@ export const PicrossBoard: React.FC<PicrossBoardProps> = ({
   }, [drawCanvas]);
 
   useEffect(() => {
+    if (seenGenerationKeyRef.current === generationKey) return;
+    seenGenerationKeyRef.current = generationKey;
+    gridGenerationStartRef.current = prefersReducedMotion()
+      ? 0
+      : performance.now();
+    scheduleRender();
+  }, [generationKey, prefersReducedMotion, scheduleRender]);
+
+  useEffect(() => {
     return () => {
       if (rafIdRef.current !== null) {
         window.cancelAnimationFrame(rafIdRef.current);
@@ -604,6 +757,7 @@ export const PicrossBoard: React.FC<PicrossBoardProps> = ({
   // Trigger celebratory emerald burst when puzzle is solved
   useEffect(() => {
     if (isSolved && !prevSolvedRef.current) {
+      victoryStartRef.current = prefersReducedMotion() ? 0 : performance.now();
       for (let r = 0; r < size; r++) {
         for (let c = 0; c < size; c++) {
           if (playerGridRef.current[r]?.[c] === 'filled' && Math.random() < 0.38) {
@@ -611,10 +765,12 @@ export const PicrossBoard: React.FC<PicrossBoardProps> = ({
           }
         }
       }
+    } else if (!isSolved) {
+      victoryStartRef.current = 0;
     }
     prevSolvedRef.current = isSolved;
     scheduleRender();
-  }, [isSolved, size, spawnCellParticles, scheduleRender]);
+  }, [isSolved, prefersReducedMotion, size, spawnCellParticles, scheduleRender]);
 
   // Trigger error spark & shake animation
   useEffect(() => {
@@ -920,10 +1076,9 @@ export const PicrossBoard: React.FC<PicrossBoardProps> = ({
     }
   };
 
-  const sizeCfg = SIZE_CLASSES_STANDARD[size];
-
   return (
     <div
+      ref={boardContainerRef}
       className="w-full overflow-x-auto"
       onMouseLeave={() => {
         if (!dragRef.current.active && !keyboardFocused) setHovered(null);
@@ -933,7 +1088,10 @@ export const PicrossBoard: React.FC<PicrossBoardProps> = ({
       <div className="relative mx-auto w-max overflow-hidden p-0 nine-slice-board select-none">
         <div className="inline-grid grid-cols-[auto_auto] gap-0">
           {/* Top-Left Corner: Carved coordinate / drag span indicator */}
-          <div className="flex flex-col items-end justify-end pr-2 pb-1.5 sm:pr-2.5 sm:pb-2 bg-[#141A26]">
+          <div
+            ref={coordinateBedRef}
+            className="flex flex-col items-end justify-end pr-2 pb-1.5 sm:pr-2.5 sm:pb-2 dwarf-coordinate-bed"
+          >
             <span className="inline-grid font-mono tabular-nums text-xs sm:text-sm font-semibold text-[#FBBF24] whitespace-nowrap">
               <span aria-hidden="true" className="col-start-1 row-start-1 invisible">
                 {`L${size}·C${size}`}
@@ -949,22 +1107,21 @@ export const PicrossBoard: React.FC<PicrossBoardProps> = ({
           </div>
 
           {/* Top Column Clues */}
-          <div className="flex bg-[#161D2B]">
+          <div className="flex dwarf-clue-bed">
             {colClues.map((clues, c) => {
               const isColHovered = hovered?.c === c;
               const status = colStatuses[c];
               return (
                 <div
                   key={c}
-                  className={`${sizeCfg.colClueW} relative flex flex-col items-center justify-end py-1 sm:py-1.5 px-0.5 transition-colors duration-100 ${
+                  className={`dwarf-clue-cell dwarf-column-clue-cell relative flex flex-col items-center justify-end py-1 sm:py-1.5 px-0.5 transition-colors duration-100 ${
                     isColHovered
-                      ? 'bg-[#F59E0B]/15'
+                      ? 'dwarf-clue-cell-hover'
                       : status.lineComplete
-                        ? 'bg-[#10B981]/12'
-                        : c % 2 === 1
-                          ? 'bg-[#1D2536]'
-                          : 'bg-[#161D2B]'
+                        ? 'dwarf-clue-cell-complete'
+                        : ''
                   }`}
+                  style={{ width: `${cellSizePx}px`, flexShrink: 0 }}
                 >
                   {status.lineComplete && (
                     <span
@@ -977,13 +1134,14 @@ export const PicrossBoard: React.FC<PicrossBoardProps> = ({
                     return (
                       <span
                         key={idx}
-                        className={`font-mono tabular-nums leading-[1.15] font-bold ${sizeCfg.clueText} transition-opacity duration-150 ${
+                        className={`font-mono tabular-nums leading-[1.15] font-bold transition-opacity duration-150 ${
                           done
-                            ? 'text-[#64748B] opacity-45'
+                            ? 'text-[#8A9B8D] opacity-75'
                             : isColHovered
                               ? 'text-[#FDE68A]'
-                              : 'text-[#F8FAFC]'
+                              : 'text-[#E8DFC9]'
                         }`}
+                        style={{ fontSize: `${clueFontSize}px` }}
                       >
                         {num}
                       </span>
@@ -995,22 +1153,21 @@ export const PicrossBoard: React.FC<PicrossBoardProps> = ({
           </div>
 
           {/* Left Row Clues */}
-          <div className="flex flex-col bg-[#161D2B]">
+          <div ref={rowClueBedRef} className="flex flex-col dwarf-clue-bed">
             {rowClues.map((clues, r) => {
               const isRowHovered = hovered?.r === r;
               const status = rowStatuses[r];
               return (
                 <div
                   key={r}
-                  className={`flex items-center justify-end gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 transition-colors duration-100 ${sizeCfg.rowH} ${
+                  className={`dwarf-clue-cell dwarf-row-clue-cell flex items-center justify-end gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 transition-colors duration-100 ${
                     isRowHovered
-                      ? 'bg-[#F59E0B]/15'
+                      ? 'dwarf-clue-cell-hover'
                       : status.lineComplete
-                        ? 'bg-[#10B981]/12'
-                        : r % 2 === 1
-                          ? 'bg-[#1D2536]'
-                          : 'bg-[#161D2B]'
+                        ? 'dwarf-clue-cell-complete'
+                        : ''
                   }`}
+                  style={{ height: `${cellSizePx}px` }}
                 >
                   {status.lineComplete && (
                     <span
@@ -1023,13 +1180,14 @@ export const PicrossBoard: React.FC<PicrossBoardProps> = ({
                     return (
                       <span
                         key={idx}
-                        className={`font-mono tabular-nums leading-none font-bold ${sizeCfg.clueText} transition-opacity duration-150 ${
+                        className={`font-mono tabular-nums leading-none font-bold transition-opacity duration-150 ${
                           done
-                            ? 'text-[#64748B] opacity-45'
+                            ? 'text-[#8A9B8D] opacity-75'
                             : isRowHovered
                               ? 'text-[#FDE68A]'
-                              : 'text-[#F8FAFC]'
+                              : 'text-[#E8DFC9]'
                         }`}
+                        style={{ fontSize: `${clueFontSize}px` }}
                       >
                         {num}
                       </span>
@@ -1047,7 +1205,8 @@ export const PicrossBoard: React.FC<PicrossBoardProps> = ({
             onPointerMove={handleGridPointerMove}
             onPointerUp={handleGridPointerUp}
             onPointerCancel={handleGridPointerUp}
-            className={`relative ${sizeCfg.gridBox} touch-none cursor-crosshair`}
+            className="relative touch-none cursor-crosshair"
+            style={{ width: `${gridSizePx}px`, height: `${gridSizePx}px` }}
           >
             <canvas
               ref={canvasRef}
@@ -1066,7 +1225,7 @@ export const PicrossBoard: React.FC<PicrossBoardProps> = ({
                 setKeyboardFocused(false);
               }}
               onKeyDown={handleCanvasKeyDown}
-              className="block w-full h-full focus:outline-none"
+              className="dwarf-grid-canvas block w-full h-full focus:outline-none"
             />
           </div>
         </div>

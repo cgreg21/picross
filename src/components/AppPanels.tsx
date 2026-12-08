@@ -1,9 +1,17 @@
 import React, { useState } from 'react';
 import { Difficulty, GridSize } from '../utils/picross';
-import { PlayerStats } from '../utils/storage';
+import {
+  CampaignBoostId,
+  CampaignClassId,
+  CampaignProfile,
+  CampaignRelicId,
+  CampaignRunState,
+  CAMPAIGN_BOOST_COSTS,
+  CAMPAIGN_RELIC_COSTS,
+  PlayerStats,
+} from '../utils/storage';
 import { formatDuration } from './GameModals';
 import {
-  PixelBookIcon,
   PixelChaliceIcon,
   PixelCheckScrollIcon,
   PixelHammerIcon,
@@ -12,24 +20,27 @@ import {
   PixelSpeakerIcon,
 } from './PixelIcons';
 
+const imageAsset = (filename: string) =>
+  `${import.meta.env.BASE_URL}src/assets/images/${filename}`;
+
 export const PIXEL_ASSETS = {
-  sanctum: '/src/assets/images/dwarf_forge_banner_1796726447154.png',
-  crest: '/src/assets/images/dwarf_crest_1796726448667.png',
-  vial: '/src/assets/images/dwarf_pickaxe_1796726448962.png',
-  blade: '/src/assets/images/dwarf_double_axe_1796726449195.png',
-  dragon: '/src/assets/images/dwarf_king_crown_1796726467742.png',
-  vault: '/src/assets/images/dwarf_vault_banner_1796726447952.png',
-  skirmish: '/src/assets/images/dwarf_ore_cart_1796726467846.png',
-  quest: '/src/assets/images/dwarf_anvil_hammer_1796726467682.png',
-  dungeon: '/src/assets/images/dwarf_mountain_gate_1796726467929.png',
-  citadel: '/src/assets/images/dwarf_citadel_hall_1796726487267.png',
-  chest: '/src/assets/images/dwarf_strongbox_1796726469031.png',
-  grimoire: '/src/assets/images/dwarf_codex_banner_1796726449010.png',
-  shield: '/src/assets/images/dwarf_round_shield_1796726468815.png',
-  scroll: '/src/assets/images/dwarf_rune_tablet_1796726486579.png',
-  chime: '/src/assets/images/dwarf_war_horn_1796726486050.png',
-  trophy: '/src/assets/images/dwarf_golden_tankard_1796726486135.png',
-  flame: '/src/assets/images/dwarf_forge_brazier_1796726487651.png',
+  sanctum: imageAsset('dwarf_forge_banner_1796726447154.png'),
+  crest: imageAsset('dwarf_crest_1796726448667.png'),
+  pickaxe: imageAsset('dwarf_pickaxe_1796726448962.png'),
+  blade: imageAsset('dwarf_double_axe_1796726449195.png'),
+  dragon: imageAsset('dwarf_king_crown_1796726467742.png'),
+  vault: imageAsset('dwarf_vault_banner_1796726447952.png'),
+  skirmish: imageAsset('dwarf_ore_cart_1796726467846.png'),
+  quest: imageAsset('dwarf_anvil_hammer_1796726467682.png'),
+  dungeon: imageAsset('dwarf_mountain_gate_1796726467929.png'),
+  citadel: imageAsset('dwarf_citadel_hall_1796726487267.png'),
+  chest: imageAsset('dwarf_strongbox_1796726469031.png'),
+  grimoire: imageAsset('dwarf_codex_banner_1796726449010.png'),
+  shield: imageAsset('dwarf_round_shield_1796726468815.png'),
+  scroll: imageAsset('dwarf_rune_tablet_1796726486579.png'),
+  chime: imageAsset('dwarf_war_horn_1796726486050.png'),
+  trophy: imageAsset('dwarf_golden_tankard_1796726486135.png'),
+  flame: imageAsset('dwarf_forge_brazier_1796726487651.png'),
 } as const;
 
 interface PixelSpriteProps {
@@ -111,7 +122,7 @@ const DIFFICULTY_OPTIONS: Array<{
     value: 'facile',
     label: 'Mineur',
     desc: "Filons d'or francs et déduction directe",
-    sprite: PIXEL_ASSETS.vial,
+    sprite: PIXEL_ASSETS.pickaxe,
   },
   {
     value: 'moyen',
@@ -275,12 +286,406 @@ export const GeneratorPanel: React.FC<GeneratorPanelProps> = ({
       <button
         type="button"
         onClick={onGenerate}
-        className="relative w-full min-h-[48px] px-3 py-2 inline-flex items-center justify-center gap-2 text-sm font-bold text-[#0B0E14] hover:brightness-105 active:translate-y-[1px] nine-slice-btn-gold transition-all whitespace-nowrap"
+        className="dwarf-forge-cta relative w-full min-h-[64px] px-3 py-2 inline-flex items-center justify-center gap-2.5 text-sm font-bold text-[#451A03] nine-slice-btn-gold whitespace-nowrap"
       >
-        <PixelHammerIcon className="w-4 h-4 shrink-0" />
-        Forger {selectedSize}×{selectedSize} ·{' '}
-        {DIFFICULTY_OPTIONS.find((d) => d.value === selectedDifficulty)?.label}
+        <span className="dwarf-forge-cta__corners" aria-hidden="true" />
+        <span className="dwarf-forge-cta__spark" aria-hidden="true">
+          <PixelSprite
+            src={PIXEL_ASSETS.quest}
+            alt=""
+            className="dwarf-icon-sprite w-6 h-6 shrink-0"
+          />
+        </span>
+        <span className="relative z-10 flex min-w-0 flex-col items-center leading-tight">
+          <span className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#5B230C]">
+            Appel de la forge
+          </span>
+          <span className="text-xs sm:text-sm font-extrabold text-[#451A03]">
+            Forger {selectedSize}×{selectedSize} ·{' '}
+            {DIFFICULTY_OPTIONS.find((d) => d.value === selectedDifficulty)?.label}
+          </span>
+        </span>
+        <span className="dwarf-forge-cta__spark" aria-hidden="true">
+          <PixelSprite
+            src={PIXEL_ASSETS.flame}
+            alt=""
+            className="dwarf-icon-sprite w-5 h-5 shrink-0"
+          />
+        </span>
       </button>
+    </div>
+  );
+};
+
+const CAMPAIGN_CLASSES: Array<{
+  id: CampaignClassId;
+  title: string;
+  bonus: string;
+  sprite: string;
+}> = [
+  {
+    id: 'prospector',
+    title: 'Prospecteur',
+    bonus: '+20 % de pièces par étage',
+    sprite: PIXEL_ASSETS.pickaxe,
+  },
+  {
+    id: 'warden',
+    title: 'Gardien',
+    bonus: 'Une vigueur supplémentaire',
+    sprite: PIXEL_ASSETS.shield,
+  },
+  {
+    id: 'runecaster',
+    title: 'Runomancien',
+    bonus: 'Une rune-indice par étage',
+    sprite: PIXEL_ASSETS.scroll,
+  },
+];
+
+const CAMPAIGN_RELICS: Array<{
+  id: CampaignRelicId;
+  title: string;
+  bonus: string;
+  cost: number;
+  sprite: string;
+}> = [
+  {
+    id: 'mithril-pickaxe',
+    title: 'Pioche de mithril',
+    bonus: '+20 % de pièces',
+    cost: CAMPAIGN_RELIC_COSTS['mithril-pickaxe'],
+    sprite: PIXEL_ASSETS.pickaxe,
+  },
+  {
+    id: 'rune-compass',
+    title: 'Boussole runique',
+    bonus: 'Boutique 20 % moins chère',
+    cost: CAMPAIGN_RELIC_COSTS['rune-compass'],
+    sprite: PIXEL_ASSETS.scroll,
+  },
+  {
+    id: 'ember-heart',
+    title: 'Cœur de braise',
+    bonus: 'Une vigueur supplémentaire au départ',
+    cost: CAMPAIGN_RELIC_COSTS['ember-heart'],
+    sprite: PIXEL_ASSETS.flame,
+  },
+];
+
+const CAMPAIGN_BOOSTS: Array<{
+  id: CampaignBoostId;
+  title: string;
+  description: string;
+  cost: number;
+  sprite: string;
+}> = [
+  {
+    id: 'rune-hint',
+    title: 'Rune de clairvoyance',
+    description: 'Révèle une case sûre',
+    cost: CAMPAIGN_BOOST_COSTS['rune-hint'],
+    sprite: PIXEL_ASSETS.scroll,
+  },
+  {
+    id: 'iron-ward',
+    title: 'Garde de fer',
+    description: 'Bloque une erreur',
+    cost: CAMPAIGN_BOOST_COSTS['iron-ward'],
+    sprite: PIXEL_ASSETS.shield,
+  },
+  {
+    id: 'lucky-ore',
+    title: 'Poussière porte-bonheur',
+    description: '+50 % au prochain butin',
+    cost: CAMPAIGN_BOOST_COSTS['lucky-ore'],
+    sprite: PIXEL_ASSETS.chest,
+  },
+];
+
+interface CampaignPanelProps {
+  profile: CampaignProfile;
+  run: CampaignRunState | null;
+  onStartRun: () => void;
+  onContinueRun: () => void;
+  onAbandonRun: () => void;
+  onSelectClass: (classId: CampaignClassId) => void;
+  onBuyBoost: (boostId: CampaignBoostId) => void;
+  onBuyRelic: (relicId: CampaignRelicId) => void;
+  onEquipRelic: (relicId: CampaignRelicId) => void;
+}
+
+export const CampaignPanel: React.FC<CampaignPanelProps> = ({
+  profile,
+  run,
+  onStartRun,
+  onContinueRun,
+  onAbandonRun,
+  onSelectClass,
+  onBuyBoost,
+  onBuyRelic,
+  onEquipRelic,
+}) => {
+  const discount = profile.equippedRelic === 'rune-compass' ? 0.8 : 1;
+  const canBuyBoosts = run !== null && run.betweenFloors;
+  const canManageRelics = run === null || run.betweenFloors;
+  const mapStart =
+    Math.floor((Math.max(1, run?.floor ?? profile.bestFloor) - 1) / 10) * 10 +
+    1;
+
+  return (
+    <div className="space-y-4">
+      <div className="relative overflow-hidden nine-slice-panel">
+        <div className="h-28 w-full">
+          <PixelSprite
+            src={PIXEL_ASSETS.citadel}
+            alt="Citadelle naine au cœur de la montagne"
+            className="w-full h-full"
+          />
+        </div>
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-t from-[#0B0E14]/95 via-[#0B0E14]/50 to-transparent"
+        />
+        <div className="absolute bottom-3 left-3 right-3 flex items-end justify-between gap-2">
+          <div>
+            <h2 className="font-display text-lg font-bold text-[#FDE68A]">
+              Expédition du Mont
+            </h2>
+            <p className="text-xs text-[#CBD5E1]">
+              Boss tous les cinq étages
+            </p>
+          </div>
+          <div className="flex items-center gap-1.5 font-mono font-bold text-[#FDE68A]">
+            <PixelSprite
+              src={PIXEL_ASSETS.trophy}
+              alt=""
+              className="w-6 h-6"
+            />
+            {profile.gold}
+          </div>
+        </div>
+        <div
+          aria-hidden="true"
+          className="relative z-10 h-1.5 w-full dwarf-frieze-strip"
+        />
+      </div>
+
+      <div className="relative p-3 nine-slice-panel space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <h3 className="text-sm font-bold text-[#F1F5F9]">Carte des galeries</h3>
+          <span className="text-xs font-mono text-[#A7A19A]">
+            {profile.bossSigils} sceaux de boss
+          </span>
+        </div>
+        <div className="grid grid-cols-5 gap-1.5" aria-label="Progression des étages">
+          {Array.from({ length: 10 }, (_, index) => {
+            const floor = mapStart + index;
+            const boss = floor % 5 === 0;
+            const current = run?.floor === floor;
+            const cleared = floor < profile.bestFloor;
+            return (
+              <div
+                key={floor}
+                aria-current={current ? 'step' : undefined}
+                aria-label={`Étage ${floor}${boss ? ', boss' : ''}${cleared ? ', terminé' : ''}`}
+                className={`min-h-10 flex flex-col items-center justify-center border text-xs font-mono font-bold ${
+                  current
+                    ? 'border-[#FBBF24] bg-[#F59E0B]/20 text-[#FDE68A] shadow-[0_0_10px_rgba(245,158,11,0.24)]'
+                    : cleared
+                      ? 'border-[#34D399]/50 bg-[#10B981]/10 text-[#6EE7B7]'
+                      : 'border-[#64748B]/35 bg-[#10141D] text-[#94A3B8]'
+                }`}
+              >
+                <span>{boss ? 'B' : floor}</span>
+                {boss && <span className="text-[8px] uppercase tracking-wide">Boss</span>}
+              </div>
+            );
+          })}
+        </div>
+        {run && (
+          <>
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="text-[#CBD5E1]">
+                {run.betweenFloors
+                  ? `Prochain étage ${run.floor}`
+                  : `Étage ${run.floor}`}
+              </span>
+              {run.floor % 5 === 0 && (
+                <span className="text-[#F87171] font-bold uppercase tracking-wider">
+                  Boss
+                </span>
+              )}
+              <span className="ml-auto text-[#FCA5A5]">
+                {Array.from({ length: run.maxHearts }, (_, index) =>
+                  index < run.hearts ? '♥' : '·'
+                ).join(' ')}
+              </span>
+            </div>
+            {!run.betweenFloors && (
+              <p className="text-[10px] text-[#94A3B8]">
+                Chaque coup à faux coûte une vigueur; les protections s’appliquent avant la perte.
+              </p>
+            )}
+          </>
+        )}
+        <button
+          type="button"
+          onClick={run ? onContinueRun : onStartRun}
+          className="w-full min-h-11 px-3 py-2 flex items-center justify-center gap-2 text-sm font-bold text-[#451A03] nine-slice-btn-gold"
+        >
+          <PixelSprite
+            src={run?.betweenFloors ? PIXEL_ASSETS.dungeon : PIXEL_ASSETS.quest}
+            alt=""
+            className="w-5 h-5"
+          />
+          {run
+            ? run.betweenFloors
+              ? `Descendre à l’étage ${run.floor}`
+              : `Reprendre l’étage ${run.floor}`
+            : 'Lancer une expédition'}
+        </button>
+        {run && (
+          <button
+            type="button"
+            onClick={onAbandonRun}
+            className="w-full min-h-9 text-xs text-[#94A3B8] hover:text-[#F87171]"
+          >
+            Abandonner la run
+          </button>
+        )}
+      </div>
+
+      <div className="relative p-3 nine-slice-panel space-y-2">
+        <h3 className="text-sm font-bold text-[#F1F5F9]">Choisir son clan</h3>
+        {CAMPAIGN_CLASSES.map((heroClass) => (
+          <button
+            key={heroClass.id}
+            type="button"
+            onClick={() => onSelectClass(heroClass.id)}
+            disabled={run !== null}
+            aria-pressed={profile.selectedClass === heroClass.id}
+            className={`w-full min-h-14 p-2 flex items-center gap-2 text-left border ${
+              profile.selectedClass === heroClass.id
+                ? 'border-[#FBBF24] bg-[#F59E0B]/10'
+                : 'border-[#64748B]/30 bg-[#10141D]'
+            } ${run ? 'opacity-65 cursor-not-allowed' : 'hover:border-[#FBBF24]/60'}`}
+          >
+            <PixelSprite
+              src={heroClass.sprite}
+              alt=""
+              className="w-8 h-8 shrink-0"
+            />
+            <span className="min-w-0">
+              <span className="block text-xs font-bold text-[#FDE68A]">
+                {heroClass.title}
+              </span>
+              <span className="block text-[10px] text-[#94A3B8]">
+                {heroClass.bonus}
+              </span>
+            </span>
+          </button>
+        ))}
+      </div>
+
+      <div className="relative p-3 nine-slice-panel space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-sm font-bold text-[#F1F5F9]">Boutique du clan</h3>
+          {profile.equippedRelic && (
+            <span className="text-[10px] text-[#FDE68A]">Relique équipée</span>
+          )}
+        </div>
+        <p className="text-[10px] text-[#94A3B8]">
+          Les reliques restent acquises. Équipez-les entre les étages; les boosts sont temporaires.
+        </p>
+        <div className="space-y-1.5">
+          {CAMPAIGN_RELICS.map((relic) => {
+            const owned = profile.ownedRelics.includes(relic.id);
+            const equipped = profile.equippedRelic === relic.id;
+            const disabled =
+              !canManageRelics || (!owned && profile.gold < relic.cost);
+            return (
+              <div
+                key={relic.id}
+                className="min-h-14 p-2 flex items-center gap-2 bg-[#10141D] border border-[#64748B]/25"
+              >
+                <PixelSprite
+                  src={relic.sprite}
+                  alt=""
+                  className="w-7 h-7 shrink-0"
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="text-xs font-bold text-[#E2E8F0]">
+                    {relic.title}
+                  </div>
+                  <div className="text-[10px] text-[#94A3B8]">{relic.bonus}</div>
+                </div>
+                <button
+                  type="button"
+                  disabled={disabled || equipped}
+                  onClick={() =>
+                    owned ? onEquipRelic(relic.id) : onBuyRelic(relic.id)
+                  }
+                  className="min-h-8 px-2 text-[10px] font-bold text-[#FDE68A] nine-slice-btn-iron disabled:opacity-45"
+                >
+                  {equipped ? 'Équipée' : owned ? 'Équiper' : `${relic.cost} or`}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+        <div className="pt-2 border-t border-[#64748B]/25 space-y-1.5">
+          {CAMPAIGN_BOOSTS.map((boost) => {
+            const cost = Math.ceil(boost.cost * discount);
+            const disabled = !canBuyBoosts || profile.gold < cost;
+            const count =
+              boost.id === 'rune-hint'
+                ? run?.freeHints ?? 0
+                : boost.id === 'iron-ward'
+                  ? run?.wardCharges ?? 0
+                  : run && run.rewardMultiplier > 1
+                    ? `×${run.rewardMultiplier.toFixed(1)}`
+                    : 0;
+            return (
+              <button
+                key={boost.id}
+                type="button"
+                disabled={disabled}
+                onClick={() => onBuyBoost(boost.id)}
+                className="w-full min-h-12 p-2 flex items-center gap-2 text-left bg-[#171B23] border border-[#80603A]/50 disabled:opacity-45"
+              >
+                <PixelSprite
+                  src={boost.sprite}
+                  alt=""
+                  className="w-7 h-7 shrink-0"
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-xs font-bold text-[#FDE68A]">
+                    {boost.title}
+                  </span>
+                  <span className="block text-[10px] text-[#94A3B8]">
+                    {boost.description}
+                  </span>
+                </span>
+                <span className="text-right font-mono text-[10px] text-[#FBBF24]">
+                  {count}
+                  <span className="block text-[#CBD5E1]">{cost} or</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        {run && !canManageRelics && (
+          <p className="text-[10px] text-[#64748B]">
+            La boutique est fermée pendant un étage.
+          </p>
+        )}
+        {!canBuyBoosts && (
+          <p className="text-[10px] text-[#64748B]">
+            Termine l’étage pour accéder aux boosts temporaires.
+          </p>
+        )}
+      </div>
     </div>
   );
 };
@@ -379,7 +784,11 @@ export const StatsPanel: React.FC<StatsPanelProps> = ({
 
       <div className="relative overflow-hidden nine-slice-panel">
         <div className="px-4 py-3 flex items-center gap-2 bg-[#181F2D]">
-          <PixelChaliceIcon className="w-4 h-4 text-[#FBBF24]" />
+          <PixelSprite
+            src={PIXEL_ASSETS.trophy}
+            alt=""
+            className="dwarf-icon-sprite w-5 h-5 shrink-0"
+          />
           <h3 className="text-sm font-semibold text-[#F1F5F9]">
             Prouesses des clans
           </h3>
@@ -631,7 +1040,11 @@ export const SettingsRulesPanel: React.FC<SettingsRulesPanelProps> = ({
 
       <div className="relative p-3 sm:p-4 space-y-3 text-sm text-[#CBD5E1] leading-relaxed nine-slice-panel">
         <div className="flex items-center gap-2 text-[#FDE68A] font-semibold">
-          <PixelBookIcon className="w-4 h-4 text-[#FBBF24]" />
+          <PixelSprite
+            src={PIXEL_ASSETS.scroll}
+            alt=""
+            className="dwarf-icon-sprite w-5 h-5 shrink-0"
+          />
           Loi des tailleurs de pierre
         </div>
         <p>
