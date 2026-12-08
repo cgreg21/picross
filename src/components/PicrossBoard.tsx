@@ -1,5 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CellState, GridSize, getLineClueStatus } from '../utils/picross';
+import crossedCellSprite from '../assets/images/picross-cell-cross.png';
+import crossedErrorCellSprite from '../assets/images/picross-cell-cross-error.png';
+import filledCellSprite from '../assets/images/picross-cell-filled.png';
+import solvedCellSprite from '../assets/images/picross-cell-filled-solved.png';
 
 export type ActiveTool = 'fill' | 'cross';
 
@@ -119,6 +123,15 @@ const FILLED_RUNE_RECTS: Array<[number, number, number, number]> = [
   [5, 14, 6, 2],
 ];
 
+type CellSpriteKey = 'filled' | 'filledSolved' | 'crossed' | 'crossedError';
+
+const CELL_SPRITE_SOURCES: Record<CellSpriteKey, string> = {
+  filled: filledCellSprite,
+  filledSolved: solvedCellSprite,
+  crossed: crossedCellSprite,
+  crossedError: crossedErrorCellSprite,
+};
+
 const MAX_PARTICLES = 280;
 const GENERATION_ANIMATION_DURATION = 780;
 const VICTORY_ANIMATION_DURATION = 1300;
@@ -146,6 +159,9 @@ export const PicrossBoard: React.FC<PicrossBoardProps> = ({
   const rowClueBedRef = useRef<HTMLDivElement | null>(null);
   const coordinateBedRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const cellSpritesRef = useRef<
+    Partial<Record<CellSpriteKey, HTMLImageElement>>
+  >({});
   const [gridSizePx, setGridSizePx] = useState(() =>
     typeof window === 'undefined'
       ? GRID_SIZE_LIMITS[size].mobile
@@ -448,6 +464,52 @@ export const PicrossBoard: React.FC<PicrossBoardProps> = ({
             if (elapsedErr < 220) {
               shakeX = Math.sin((elapsedErr / 220) * Math.PI * 4) * 2.5;
               needsMoreFrames = true;
+            }
+          }
+
+          if (cell === 'filled') {
+            const sprite =
+              cellSpritesRef.current[solved ? 'filledSolved' : 'filled'];
+            if (sprite) {
+              const popKey = `${r},${c}`;
+              const popStart = cellPopStartRef.current.get(popKey);
+              let scale = 1;
+              if (popStart !== undefined && !reduced) {
+                const t = Math.min(1, (now - popStart) / 160);
+                if (t < 1) {
+                  needsMoreFrames = true;
+                  scale =
+                    t < 0.7
+                      ? 0.62 + (t / 0.7) * 0.44
+                      : 1.06 - ((t - 0.7) / 0.3) * 0.06;
+                } else {
+                  cellPopStartRef.current.delete(popKey);
+                }
+              }
+
+              const pad = Math.max(1, Math.round(Math.min(w, h) * 0.07));
+              const tileW = Math.max(4, Math.round((w - pad * 2) * scale));
+              const tileH = Math.max(4, Math.round((h - pad * 2) * scale));
+              const tileX = Math.round(x + (w - tileW) / 2 + shakeX);
+              const tileY = Math.round(y + (h - tileH) / 2);
+              ctx.drawImage(sprite, tileX, tileY, tileW, tileH);
+              continue;
+            }
+          }
+
+          if (cell === 'crossed') {
+            const sprite = cellSpritesRef.current[
+              isError ? 'crossedError' : 'crossed'
+            ];
+            if (sprite) {
+              const markBox = Math.max(
+                8,
+                Math.round(Math.min(w, h) * 0.72)
+              );
+              const markX = x + (w - markBox) / 2 + shakeX;
+              const markY = y + (h - markBox) / 2;
+              ctx.drawImage(sprite, markX, markY, markBox, markBox);
+              continue;
             }
           }
 
@@ -919,6 +981,35 @@ export const PicrossBoard: React.FC<PicrossBoardProps> = ({
     };
     rafIdRef.current = window.requestAnimationFrame(tick);
   }, [drawCanvas]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const images: HTMLImageElement[] = [];
+
+    for (const key of Object.keys(CELL_SPRITE_SOURCES) as CellSpriteKey[]) {
+      const image = new Image();
+      const source = CELL_SPRITE_SOURCES[key];
+      image.onload = () => {
+        if (cancelled) return;
+        cellSpritesRef.current[key] = image;
+        scheduleRender();
+      };
+      image.onerror = () => {
+        if (cancelled) return;
+        console.error(`Failed to load Picross cell sprite "${key}": ${source}`);
+      };
+      image.src = source;
+      images.push(image);
+    }
+
+    return () => {
+      cancelled = true;
+      for (const image of images) {
+        image.onload = null;
+        image.onerror = null;
+      }
+    };
+  }, [scheduleRender]);
 
   useEffect(() => {
     if (seenGenerationKeyRef.current === generationKey) return;
