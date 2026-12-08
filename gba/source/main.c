@@ -34,6 +34,7 @@ static const uint16_t puzzle[GRID_SIZE] = {
 static CellState board[GRID_SIZE][GRID_SIZE];
 static ScreenState screen = SCREEN_TITLE;
 static int cursor_x = 0, cursor_y = 0, mistakes = 0, solved_count = 0;
+static bool has_save = false;
 
 /* Compact 3x5 uppercase font: digits followed by A-Z. */
 static const uint8_t font[36][5] = {
@@ -169,20 +170,30 @@ static bool is_complete(void) {
     return true;
 }
 static void save_game(void) {
-    SAVE_RAM[0] = SAVE_MAGIC; SAVE_RAM[1] = (uint8_t)solved_count; SAVE_RAM[2] = (uint8_t)mistakes;
+    SAVE_RAM[0] = SAVE_MAGIC;
+    SAVE_RAM[1] = (uint8_t)solved_count;
+    SAVE_RAM[2] = (uint8_t)mistakes;
     for (int row = 0; row < GRID_SIZE; row++) {
-        uint8_t packed = 0;
-        for (int col = 0; col < GRID_SIZE; col++) packed |= (uint8_t)(board[row][col] << (col * 2));
-        SAVE_RAM[3 + row] = packed;
+        for (int col = 0; col < GRID_SIZE; col++) {
+            int offset = 3 + row * 3 + col / 4;
+            int shift = (col % 4) * 2;
+            uint8_t packed = SAVE_RAM[offset];
+            packed = (uint8_t)((packed & ~(3u << shift)) | ((uint8_t)board[row][col] << shift));
+            SAVE_RAM[offset] = packed;
+        }
     }
+    has_save = true;
 }
 static void load_game(void) {
     if (SAVE_RAM[0] != SAVE_MAGIC) return;
-    solved_count = SAVE_RAM[1]; mistakes = SAVE_RAM[2];
+    has_save = true;
+    solved_count = SAVE_RAM[1];
+    mistakes = SAVE_RAM[2];
     for (int row = 0; row < GRID_SIZE; row++) {
-        uint8_t packed = SAVE_RAM[3 + row];
         for (int col = 0; col < GRID_SIZE; col++) {
-            board[row][col] = (CellState)((packed >> (col * 2)) & 3);
+            int offset = 3 + row * 3 + col / 4;
+            int shift = (col % 4) * 2;
+            board[row][col] = (CellState)((SAVE_RAM[offset] >> shift) & 3);
             if (board[row][col] > CELL_CROSSED) board[row][col] = CELL_UNKNOWN;
         }
     }
@@ -214,7 +225,7 @@ int main(void) {
         switch (screen) {
             case SCREEN_TITLE:
                 draw_title();
-                if (keys & KEY_START) { screen = SCREEN_GAME; reset_board(); }
+                if (keys & KEY_START) { screen = SCREEN_GAME; if (!has_save) reset_board(); }
                 break;
             case SCREEN_GAME:
                 handle_game_input(keys); draw_game(); break;
