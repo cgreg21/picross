@@ -139,6 +139,23 @@ export default function App() {
 
   const victoryTimeoutRef = useRef<number | null>(null);
 
+  const toggleSound = useCallback(() => {
+    const nextEnabled = !soundEnabled;
+    soundEngine.enabled = nextEnabled;
+    if (nextEnabled) soundEngine.unlock();
+    setSoundEnabled(nextEnabled);
+  }, [soundEnabled]);
+
+  useEffect(() => {
+    const unlockAudio = () => soundEngine.unlock();
+    window.addEventListener('pointerdown', unlockAudio);
+    window.addEventListener('keydown', unlockAudio);
+    return () => {
+      window.removeEventListener('pointerdown', unlockAudio);
+      window.removeEventListener('keydown', unlockAudio);
+    };
+  }, []);
+
   useEffect(() => {
     soundEngine.enabled = soundEnabled;
     savePreferences({
@@ -718,6 +735,10 @@ export default function App() {
     campaignBoardFloor !== undefined &&
     campaignBoardFloor % 5 === 0;
 
+  useEffect(() => {
+    soundEngine.setMusicScene(isCampaignBoss ? 'boss' : 'forge');
+  }, [isCampaignBoss]);
+
   const playSurface = (
     <div className="w-full flex flex-col items-center gap-2 sm:gap-3">
       <div className="w-full max-w-xl px-2">
@@ -958,7 +979,7 @@ export default function App() {
             </button>
             <button
               type="button"
-              onClick={() => setSoundEnabled((prev) => !prev)}
+              onClick={toggleSound}
               className="hover:text-[#FDE68A] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
             >
               {soundEnabled ? 'Son : Oui' : 'Son : Non'}
@@ -1051,7 +1072,7 @@ export default function App() {
               soundEnabled={soundEnabled}
               onToggleAutoCheck={() => setAutoCheck((prev) => !prev)}
               onToggleAutoCross={() => setAutoCrossCompleted((prev) => !prev)}
-              onToggleSound={() => setSoundEnabled((prev) => !prev)}
+              onToggleSound={toggleSound}
             />
           </div>
         )}

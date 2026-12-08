@@ -8,6 +8,11 @@ Le mode Expédition propose des étages Picross, des boss tous les cinq étages,
 des pièces et sceaux persistants, trois classes, des reliques à débloquer et des
 boosts temporaires achetés entre les étages.
 
+Les effets et musiques sont synthétisés localement : ambiance de mine et de
+forge choisie aléatoirement, thème dédié aux boss et sons de métal. L'audio
+démarre après la première interaction et se coupe avec le réglage « Sons et
+musiques ».
+
 Lancer l'application avec `npm run dev`, vérifier les types avec `npm run lint`
 et construire la version de production avec `npm run build`.
 

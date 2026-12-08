@@ -1017,10 +1017,10 @@ export const SettingsRulesPanel: React.FC<SettingsRulesPanelProps> = ({
             </div>
             <div>
               <div className="text-sm font-semibold text-[#F1F5F9]">
-                Cor des profondeurs
+                Sons et musiques
               </div>
               <div className="text-xs text-[#94A3B8]">
-                Échos d&apos;enclume à chaque coup
+                Échos de la mine, du métal et des boss
               </div>
             </div>
           </div>
