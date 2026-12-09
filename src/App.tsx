@@ -86,12 +86,18 @@ function cloneGrid(grid: CellState[][]): CellState[][] {
 
 export default function App() {
   const initialPrefs = useMemo(() => loadPreferences(), []);
+  const restoredCampaignRun = useMemo(() => loadCampaignRun(), []);
+  const initialPuzzleSpec = restoredCampaignRun
+    ? getExpeditionPuzzle(restoredCampaignRun.floor)
+    : initialPrefs;
 
-  const [size, setSize] = useState<GridSize>(initialPrefs.size);
-  const [difficulty, setDifficulty] = useState<Difficulty>(initialPrefs.difficulty);
-  const [draftSize, setDraftSize] = useState<GridSize>(initialPrefs.size);
+  const [size, setSize] = useState<GridSize>(initialPuzzleSpec.size);
+  const [difficulty, setDifficulty] = useState<Difficulty>(
+    initialPuzzleSpec.difficulty
+  );
+  const [draftSize, setDraftSize] = useState<GridSize>(initialPuzzleSpec.size);
   const [draftDifficulty, setDraftDifficulty] = useState<Difficulty>(
-    initialPrefs.difficulty
+    initialPuzzleSpec.difficulty
   );
 
   const [autoCheck, setAutoCheck] = useState<boolean>(initialPrefs.autoCheck);
@@ -104,8 +110,8 @@ export default function App() {
   const [campaignProfile, setCampaignProfile] = useState<CampaignProfile>(() =>
     loadCampaignProfile()
   );
-  const [campaignRun, setCampaignRun] = useState<CampaignRunState | null>(() =>
-    loadCampaignRun()
+  const [campaignRun, setCampaignRun] = useState<CampaignRunState | null>(
+    restoredCampaignRun
   );
   const [runFailed, setRunFailed] = useState<boolean>(false);
   const [failedFloor, setFailedFloor] = useState<number | null>(null);
@@ -114,10 +120,10 @@ export default function App() {
   );
 
   const [puzzle, setPuzzle] = useState<PicrossPuzzle>(() =>
-    generatePicrossPuzzle(initialPrefs.size, initialPrefs.difficulty)
+    generatePicrossPuzzle(initialPuzzleSpec.size, initialPuzzleSpec.difficulty)
   );
   const [playerGrid, setPlayerGrid] = useState<CellState[][]>(() =>
-    createEmptyGrid(initialPrefs.size)
+    createEmptyGrid(initialPuzzleSpec.size)
   );
   const [undoStack, setUndoStack] = useState<CellState[][][]>([]);
   const [redoStack, setRedoStack] = useState<CellState[][][]>([]);
