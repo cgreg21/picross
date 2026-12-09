@@ -128,7 +128,9 @@ export default function App() {
   const [undoStack, setUndoStack] = useState<CellState[][][]>([]);
   const [redoStack, setRedoStack] = useState<CellState[][][]>([]);
 
-  const [mobileTab, setMobileTab] = useState<MobileTab>('play');
+  const [mobileTab, setMobileTab] = useState<MobileTab>(
+    restoredCampaignRun?.betweenFloors ? 'campaign' : 'play'
+  );
   const [prestartStep, setPrestartStep] = useState<
     'choice' | 'revealing' | null
   >('choice');
