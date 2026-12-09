@@ -46,11 +46,13 @@ import {
   CAMPAIGN_RELIC_COSTS,
   PlayerStats,
   loadCampaignProfile,
+  loadCampaignRun,
   loadPreferences,
   loadStats,
   recordSolvedPuzzle,
   resetStats,
   saveCampaignProfile,
+  saveCampaignRun,
   savePreferences,
 } from './utils/storage';
 import {
@@ -102,7 +104,9 @@ export default function App() {
   const [campaignProfile, setCampaignProfile] = useState<CampaignProfile>(() =>
     loadCampaignProfile()
   );
-  const [campaignRun, setCampaignRun] = useState<CampaignRunState | null>(null);
+  const [campaignRun, setCampaignRun] = useState<CampaignRunState | null>(() =>
+    loadCampaignRun()
+  );
   const [runFailed, setRunFailed] = useState<boolean>(false);
   const [failedFloor, setFailedFloor] = useState<number | null>(null);
   const [campaignReward, setCampaignReward] = useState<CampaignReward | null>(
@@ -262,6 +266,10 @@ export default function App() {
   useEffect(() => {
     saveCampaignProfile(campaignProfile);
   }, [campaignProfile]);
+
+  useEffect(() => {
+    saveCampaignRun(campaignRun);
+  }, [campaignRun]);
 
   useEffect(() => {
     if (
