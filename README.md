@@ -16,10 +16,24 @@ musiques ».
 Lancer l'application avec `npm run dev`, vérifier les types avec `npm run lint`
 et construire la version de production avec `npm run build`.
 
-L'application est installable comme PWA et met en cache son interface et les
-ressources déjà consultées pour une reprise hors ligne. Elle vérifie les mises à
-jour au lancement et au retour au premier plan, puis propose de recharger quand
-la nouvelle version est prête. Le workflow
+## Utilisation hors ligne
+
+Kurogrid est une PWA offline-first. Après le premier chargement en ligne, le
+service worker met en cache l'intégralité du build : page, scripts, styles,
+images, textures, icônes, manifeste et polices. Les polices Pixelify Sans et
+Chakra Petch sont intégrées au build via Fontsource ; aucun appel à Google Fonts
+ou à un CDN n'est nécessaire à l'exécution.
+
+Le manifeste de précache est généré automatiquement depuis le contenu réel de
+`dist`. L'installation du service worker attend la mise en cache de tous les
+fichiers : une installation incomplète ne remplace donc pas la version
+fonctionnelle précédente. Les ressources déjà présentes sont servies depuis le
+cache, et les navigations utilisent le réseau avec repli sur l'application mise
+en cache. Le premier téléchargement nécessite une connexion et le navigateur
+peut toujours effacer son stockage selon ses propres règles.
+
+L'application vérifie les mises à jour au lancement et au retour au premier
+plan, puis propose de recharger quand la nouvelle version est prête. Le workflow
 `.github/workflows/deploy-pages.yml` publie automatiquement `main` sur GitHub
 Pages. Dans les paramètres du dépôt, choisir **Settings → Pages → GitHub Actions**.
 Il marque le service worker avec le SHA du commit pour que chaque déploiement
