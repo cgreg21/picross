@@ -42,16 +42,19 @@ import {
   CampaignReward,
   CampaignRelicId,
   CampaignRunState,
+  CampaignFloorSave,
   CAMPAIGN_BOOST_COSTS,
   CAMPAIGN_RELIC_COSTS,
   PlayerStats,
   loadCampaignProfile,
+  loadCampaignFloorSave,
   loadCampaignRun,
   loadPreferences,
   loadStats,
   recordSolvedPuzzle,
   resetStats,
   saveCampaignProfile,
+  saveCampaignFloor,
   saveCampaignRun,
   savePreferences,
 } from './utils/storage';
@@ -87,9 +90,18 @@ function cloneGrid(grid: CellState[][]): CellState[][] {
 export default function App() {
   const initialPrefs = useMemo(() => loadPreferences(), []);
   const restoredCampaignRun = useMemo(() => loadCampaignRun(), []);
-  const initialPuzzleSpec = restoredCampaignRun
-    ? getExpeditionPuzzle(restoredCampaignRun.floor)
-    : initialPrefs;
+  const restoredFloorSave = useMemo(
+    () =>
+      restoredCampaignRun && !restoredCampaignRun.betweenFloors
+        ? loadCampaignFloorSave(restoredCampaignRun.floor)
+        : null,
+    []
+  );
+  const initialPuzzleSpec = restoredFloorSave
+    ? { size: restoredFloorSave.puzzle.size, difficulty: restoredFloorSave.puzzle.difficulty }
+    : restoredCampaignRun
+      ? getExpeditionPuzzle(restoredCampaignRun.floor)
+      : initialPrefs;
 
   const [size, setSize] = useState<GridSize>(initialPuzzleSpec.size);
   const [difficulty, setDifficulty] = useState<Difficulty>(
@@ -119,21 +131,27 @@ export default function App() {
     null
   );
 
-  const [puzzle, setPuzzle] = useState<PicrossPuzzle>(() =>
-    generatePicrossPuzzle(initialPuzzleSpec.size, initialPuzzleSpec.difficulty)
+  const [puzzle, setPuzzle] = useState<PicrossPuzzle>(
+    () =>
+      restoredFloorSave?.puzzle ??
+      generatePicrossPuzzle(initialPuzzleSpec.size, initialPuzzleSpec.difficulty)
   );
-  const [playerGrid, setPlayerGrid] = useState<CellState[][]>(() =>
-    createEmptyGrid(initialPuzzleSpec.size)
+  const [playerGrid, setPlayerGrid] = useState<CellState[][]>(
+    () => restoredFloorSave?.playerGrid ?? createEmptyGrid(initialPuzzleSpec.size)
   );
-  const [undoStack, setUndoStack] = useState<CellState[][][]>([]);
-  const [redoStack, setRedoStack] = useState<CellState[][][]>([]);
+  const [undoStack, setUndoStack] = useState<CellState[][][]>(
+    () => restoredFloorSave?.undoStack ?? []
+  );
+  const [redoStack, setRedoStack] = useState<CellState[][][]>(
+    () => restoredFloorSave?.redoStack ?? []
+  );
 
   const [mobileTab, setMobileTab] = useState<MobileTab>(
     restoredCampaignRun?.betweenFloors ? 'campaign' : 'play'
   );
   const [prestartStep, setPrestartStep] = useState<
     'choice' | 'revealing' | null
-  >('choice');
+  >(restoredFloorSave ? null : 'choice');
   const [selectedHintRow, setSelectedHintRow] = useState<number | null>(null);
   const [selectedHintColumn, setSelectedHintColumn] = useState<number | null>(
     null
@@ -144,9 +162,11 @@ export default function App() {
   const [hintRevealIndex, setHintRevealIndex] = useState<number>(0);
   const [countdownSeconds, setCountdownSeconds] = useState<number | null>(null);
   const [activeTool, setActiveTool] = useState<ActiveTool>('fill');
-  const [elapsedSeconds, setElapsedSeconds] = useState<number>(0);
-  const [mistakes, setMistakes] = useState<number>(0);
-  const [hintsUsed, setHintsUsed] = useState<number>(0);
+  const [elapsedSeconds, setElapsedSeconds] = useState<number>(
+    restoredFloorSave?.elapsedSeconds ?? 0
+  );
+  const [mistakes, setMistakes] = useState<number>(restoredFloorSave?.mistakes ?? 0);
+  const [hintsUsed, setHintsUsed] = useState<number>(restoredFloorSave?.hintsUsed ?? 0);
   const [isSolved, setIsSolved] = useState<boolean>(false);
 
   const [showVictoryModal, setShowVictoryModal] = useState<boolean>(false);
@@ -278,6 +298,34 @@ export default function App() {
   useEffect(() => {
     saveCampaignRun(campaignRun);
   }, [campaignRun]);
+
+  useEffect(() => {
+    if (!campaignRun || campaignRun.betweenFloors || isSolved || runFailed) {
+      saveCampaignFloor(null);
+      return;
+    }
+    saveCampaignFloor({
+      floor: campaignRun.floor,
+      puzzle,
+      playerGrid,
+      elapsedSeconds,
+      mistakes,
+      hintsUsed,
+      undoStack,
+      redoStack,
+    });
+  }, [
+    campaignRun,
+    puzzle,
+    playerGrid,
+    elapsedSeconds,
+    mistakes,
+    hintsUsed,
+    undoStack,
+    redoStack,
+    isSolved,
+    runFailed,
+  ]);
 
   useEffect(() => {
     if (
