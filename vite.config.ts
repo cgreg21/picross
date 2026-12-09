@@ -27,21 +27,39 @@ export default defineConfig(() => {
     plugins: [
       react(),
       tailwindcss(),
-      // Keep assets referenced by PIXEL_ASSETS available below Vite's base path.
-      // Do not remove.
       {
-        name: 'copy-unbundled-src-assets',
+        name: 'prepare-offline-assets',
         apply: 'build',
-        closeBundle(error?: Error): void {
-          if (error) {
-            return;
-          }
+        closeBundle(): void {
           const distDir = path.resolve(__dirname, 'dist');
           const srcAssets = path.resolve(__dirname, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
+
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
           }
+
+          if (!fs.existsSync(distDir)) {
+            throw new Error('Build output is missing; cannot create offline asset manifest.');
+          }
+
+          const files: string[] = [];
+          const collectFiles = (directory: string): void => {
+            for (const entry of fs.readdirSync(directory, {withFileTypes: true})) {
+              const absolutePath = path.join(directory, entry.name);
+              if (entry.isDirectory()) {
+                collectFiles(absolutePath);
+              } else if (entry.isFile() && entry.name !== 'precache-manifest.json') {
+                files.push(path.relative(distDir, absolutePath).split(path.sep).join('/'));
+              }
+            }
+          };
+
+          collectFiles(distDir);
+          fs.writeFileSync(
+            path.resolve(distDir, 'precache-manifest.json'),
+            JSON.stringify(files.sort())
+          );
         },
       },
     ],
