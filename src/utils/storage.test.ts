@@ -2,6 +2,7 @@ import * as assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 import {
   CampaignFloorSave,
+  CampaignProfile,
   CampaignRunState,
   applyCampaignMistakes,
   resolveCampaignVictory,
