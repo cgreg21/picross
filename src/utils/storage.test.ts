@@ -1,4 +1,4 @@
-import assert from 'node:assert/strict';
+import * as assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 import { CampaignFloorSave, loadCampaignFloorSave } from './storage';
 
