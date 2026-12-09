@@ -1,4 +1,4 @@
-import { Difficulty, GridSize } from './picross';
+import { CellState, Difficulty, GridSize, PicrossPuzzle } from './picross';
 
 export interface PuzzleRecord {
   id: string;
@@ -51,6 +51,17 @@ export interface CampaignRunState {
   betweenFloors: boolean;
 }
 
+export interface CampaignFloorSave {
+  floor: number;
+  puzzle: PicrossPuzzle;
+  playerGrid: CellState[][];
+  elapsedSeconds: number;
+  mistakes: number;
+  hintsUsed: number;
+  undoStack: CellState[][][];
+  redoStack: CellState[][][];
+}
+
 export interface CampaignReward {
   gold: number;
   bossSigils: number;
@@ -74,6 +85,7 @@ const STATS_KEY = 'kurogrid_stats_v1';
 const PREFS_KEY = 'kurogrid_prefs_v1';
 const CAMPAIGN_KEY = 'kurogrid_campaign_v1';
 const CAMPAIGN_RUN_KEY = 'kurogrid_campaign_run_v1';
+const CAMPAIGN_FLOOR_KEY = 'kurogrid_campaign_floor_v1';
 
 const DEFAULT_STATS: PlayerStats = {
   totalSolved: 0,
@@ -196,6 +208,69 @@ export function saveCampaignRun(run: CampaignRunState | null): void {
       localStorage.setItem(CAMPAIGN_RUN_KEY, JSON.stringify(run));
     } else {
       localStorage.removeItem(CAMPAIGN_RUN_KEY);
+    }
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function isCellGrid(value: unknown, size: number): value is CellState[][] {
+  return (
+    Array.isArray(value) &&
+    value.length === size &&
+    value.every(
+      (row) =>
+        Array.isArray(row) &&
+        row.length === size &&
+        row.every((cell) => cell === 'empty' || cell === 'filled' || cell === 'crossed')
+    )
+  );
+}
+
+export function loadCampaignFloorSave(floor: number): CampaignFloorSave | null {
+  try {
+    const raw = localStorage.getItem(CAMPAIGN_FLOOR_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<CampaignFloorSave>;
+    const puzzle = parsed.puzzle;
+    if (
+      parsed.floor !== floor ||
+      !puzzle ||
+      !([5, 10, 15, 20].includes(puzzle.size)) ||
+      !(['facile', 'moyen', 'difficile'].includes(puzzle.difficulty)) ||
+      !Array.isArray(puzzle.solution) ||
+      puzzle.solution.length !== puzzle.size ||
+      !puzzle.solution.every((row) => Array.isArray(row) && row.length === puzzle.size && row.every((cell) => typeof cell === 'boolean')) ||
+      !Array.isArray(puzzle.rowClues) ||
+      puzzle.rowClues.length !== puzzle.size ||
+      !Array.isArray(puzzle.colClues) ||
+      puzzle.colClues.length !== puzzle.size ||
+      !isCellGrid(parsed.playerGrid, puzzle.size) ||
+      !Number.isSafeInteger(parsed.elapsedSeconds) ||
+      (parsed.elapsedSeconds ?? -1) < 0 ||
+      !Number.isSafeInteger(parsed.mistakes) ||
+      (parsed.mistakes ?? -1) < 0 ||
+      !Number.isSafeInteger(parsed.hintsUsed) ||
+      (parsed.hintsUsed ?? -1) < 0 ||
+      !Array.isArray(parsed.undoStack) ||
+      !parsed.undoStack.every((grid) => isCellGrid(grid, puzzle.size)) ||
+      !Array.isArray(parsed.redoStack) ||
+      !parsed.redoStack.every((grid) => isCellGrid(grid, puzzle.size))
+    ) {
+      return null;
+    }
+    return parsed as CampaignFloorSave;
+  } catch {
+    return null;
+  }
+}
+
+export function saveCampaignFloor(save: CampaignFloorSave | null): void {
+  try {
+    if (save) {
+      localStorage.setItem(CAMPAIGN_FLOOR_KEY, JSON.stringify(save));
+    } else {
+      localStorage.removeItem(CAMPAIGN_FLOOR_KEY);
     }
   } catch {
     // Ignore storage quota errors
