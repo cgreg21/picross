@@ -73,6 +73,7 @@ export const CAMPAIGN_RELIC_COSTS: Record<CampaignRelicId, number> = {
 const STATS_KEY = 'kurogrid_stats_v1';
 const PREFS_KEY = 'kurogrid_prefs_v1';
 const CAMPAIGN_KEY = 'kurogrid_campaign_v1';
+const CAMPAIGN_RUN_KEY = 'kurogrid_campaign_run_v1';
 
 const DEFAULT_STATS: PlayerStats = {
   totalSolved: 0,
@@ -148,6 +149,54 @@ export function loadCampaignProfile(): CampaignProfile {
 export function saveCampaignProfile(profile: CampaignProfile): void {
   try {
     localStorage.setItem(CAMPAIGN_KEY, JSON.stringify(profile));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function loadCampaignRun(): CampaignRunState | null {
+  try {
+    const raw = localStorage.getItem(CAMPAIGN_RUN_KEY);
+    if (!raw) return null;
+
+    const parsed = JSON.parse(raw) as Partial<CampaignRunState>;
+    const isInteger = (value: unknown): value is number =>
+      typeof value === 'number' && Number.isSafeInteger(value);
+    if (
+      !isInteger(parsed.floor) ||
+      parsed.floor < 1 ||
+      !isInteger(parsed.hearts) ||
+      !isInteger(parsed.maxHearts) ||
+      parsed.maxHearts < 1 ||
+      parsed.maxHearts > 10 ||
+      parsed.hearts < 1 ||
+      parsed.hearts > parsed.maxHearts ||
+      !isInteger(parsed.freeHints) ||
+      parsed.freeHints < 0 ||
+      !isInteger(parsed.wardCharges) ||
+      parsed.wardCharges < 0 ||
+      typeof parsed.rewardMultiplier !== 'number' ||
+      !Number.isFinite(parsed.rewardMultiplier) ||
+      parsed.rewardMultiplier < 1 ||
+      parsed.rewardMultiplier > 10 ||
+      typeof parsed.betweenFloors !== 'boolean'
+    ) {
+      return null;
+    }
+
+    return parsed as CampaignRunState;
+  } catch {
+    return null;
+  }
+}
+
+export function saveCampaignRun(run: CampaignRunState | null): void {
+  try {
+    if (run) {
+      localStorage.setItem(CAMPAIGN_RUN_KEY, JSON.stringify(run));
+    } else {
+      localStorage.removeItem(CAMPAIGN_RUN_KEY);
+    }
   } catch {
     // Ignore storage quota errors
   }
