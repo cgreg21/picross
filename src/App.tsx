@@ -43,6 +43,8 @@ import {
   CampaignRelicId,
   CampaignRunState,
   CampaignFloorSave,
+  applyCampaignMistakes,
+  resolveCampaignVictory,
   CAMPAIGN_BOOST_COSTS,
   CAMPAIGN_RELIC_COSTS,
   PlayerStats,
@@ -611,44 +613,14 @@ export default function App() {
       soundEngine.playVictory();
       soundEngine.vibrate([15, 40, 25]);
       if (campaignRun) {
-        const boss = campaignRun.floor % 5 === 0;
-        const classBonus =
-          campaignProfile.selectedClass === 'prospector' ? 1.2 : 1;
-        const relicBonus =
-          campaignProfile.equippedRelic === 'mithril-pickaxe' ? 1.2 : 1;
-        const baseGold =
-          10 +
-          puzzle.size +
-          campaignRun.floor * 2 +
-          (puzzle.difficulty === 'difficile' ? 8 : 0) +
-          (boss ? 25 : 0);
-        const gold = Math.round(
-          baseGold * classBonus * relicBonus * campaignRun.rewardMultiplier
+        const result = resolveCampaignVictory(
+          campaignRun,
+          campaignProfile,
+          puzzle
         );
-        const bossSigils = boss ? 1 : 0;
-        const clearedFloor = campaignRun.floor;
-        setCampaignReward({ gold, bossSigils, floor: clearedFloor, boss });
-        setCampaignProfile((previous) => ({
-          ...previous,
-          gold: previous.gold + gold,
-          bestFloor: Math.max(previous.bestFloor, clearedFloor + 1),
-          bossSigils: previous.bossSigils + bossSigils,
-        }));
-        setCampaignRun((previous) =>
-          previous
-            ? {
-                ...previous,
-                floor: clearedFloor + 1,
-                hearts: Math.min(previous.maxHearts, previous.hearts + 1),
-                freeHints:
-                  campaignProfile.selectedClass === 'runecaster'
-                    ? Math.max(previous.freeHints, 1)
-                    : previous.freeHints,
-                rewardMultiplier: 1,
-                betweenFloors: true,
-              }
-            : previous
-        );
+        setCampaignReward(result.reward);
+        setCampaignProfile(result.profile);
+        setCampaignRun(result.run);
       } else {
         setCampaignReward(null);
       }
@@ -792,18 +764,9 @@ export default function App() {
 
       let expeditionDefeated = false;
       if (campaignRun && newMistakes > 0) {
-        const absorbedMistakes = Math.min(
-          campaignRun.wardCharges,
-          newMistakes
-        );
-        const heartsLost = newMistakes - absorbedMistakes;
-        const remainingHearts = Math.max(0, campaignRun.hearts - heartsLost);
-        setCampaignRun({
-          ...campaignRun,
-          hearts: remainingHearts,
-          wardCharges: campaignRun.wardCharges - absorbedMistakes,
-        });
-        if (remainingHearts === 0) {
+        const damage = applyCampaignMistakes(campaignRun, newMistakes);
+        setCampaignRun(damage.run);
+        if (damage.defeated) {
           expeditionDefeated = true;
           setFailedFloor(campaignRun.floor);
           setCampaignRun(null);

@@ -3,6 +3,8 @@ import { beforeEach, describe, it } from 'node:test';
 import {
   CampaignFloorSave,
   CampaignRunState,
+  applyCampaignMistakes,
+  resolveCampaignVictory,
   loadCampaignFloorSave,
   loadCampaignRun,
   saveCampaignFloor,
@@ -108,5 +110,80 @@ describe('campaign run persistence', () => {
     saveCampaignFloor(validSave);
     saveCampaignFloor(null);
     assert.equal(loadCampaignFloorSave(2), null);
+  });
+});
+
+describe('expedition progression rules', () => {
+  const profile: CampaignProfile = {
+    gold: 80,
+    bestFloor: 1,
+    bossSigils: 0,
+    selectedClass: 'prospector',
+    ownedRelics: [],
+    equippedRelic: null,
+  };
+
+  it('grants floor rewards and advances the run after a victory', () => {
+    const result = resolveCampaignVictory(validRun, profile, {
+      size: 5,
+      difficulty: 'facile',
+    });
+
+    assert.equal(result.reward.floor, 3);
+    assert.equal(result.reward.gold, 22);
+    assert.equal(result.reward.boss, false);
+    assert.equal(result.profile.gold, 102);
+    assert.equal(result.profile.bestFloor, 4);
+    assert.equal(result.run.floor, 4);
+    assert.equal(result.run.betweenFloors, true);
+  });
+
+  it('awards a sigil for the fifth-floor boss', () => {
+    const bossRun = { ...validRun, floor: 5 };
+    const result = resolveCampaignVictory(bossRun, profile, {
+      size: 10,
+      difficulty: 'difficile',
+    });
+
+    assert.equal(result.reward.boss, true);
+    assert.equal(result.reward.bossSigils, 1);
+    assert.equal(result.profile.bossSigils, 1);
+    assert.equal(result.run.floor, 6);
+  });
+
+  it('restores one heart after victory without exceeding the maximum', () => {
+    const damagedRun = { ...validRun, hearts: 1 };
+    const result = resolveCampaignVictory(damagedRun, profile, {
+      size: 5,
+      difficulty: 'facile',
+    });
+
+    assert.equal(result.run.hearts, 2);
+    assert.equal(
+      resolveCampaignVictory(validRun, profile, { size: 5, difficulty: 'facile' }).run.hearts,
+      3
+    );
+  });
+
+  it('uses ward charges before removing hearts', () => {
+    const result = applyCampaignMistakes(
+      { ...validRun, hearts: 2, wardCharges: 1 },
+      2
+    );
+
+    assert.deepEqual(result, {
+      run: { ...validRun, hearts: 1, wardCharges: 0 },
+      defeated: false,
+    });
+  });
+
+  it('marks the expedition as defeated when all hearts are lost', () => {
+    const result = applyCampaignMistakes(
+      { ...validRun, hearts: 1 },
+      1
+    );
+
+    assert.equal(result.run.hearts, 0);
+    assert.equal(result.defeated, true);
   });
 });

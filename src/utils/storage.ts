@@ -69,6 +69,60 @@ export interface CampaignReward {
   boss: boolean;
 }
 
+
+export function applyCampaignMistakes(
+  run: CampaignRunState,
+  mistakes: number
+): { run: CampaignRunState; defeated: boolean } {
+  const absorbed = Math.min(run.wardCharges, mistakes);
+  const hearts = Math.max(0, run.hearts - (mistakes - absorbed));
+  return {
+    run: { ...run, hearts, wardCharges: run.wardCharges - absorbed },
+    defeated: hearts === 0,
+  };
+}
+
+export function resolveCampaignVictory(
+  run: CampaignRunState,
+  profile: CampaignProfile,
+  puzzle: Pick<PicrossPuzzle, 'size' | 'difficulty'>
+): { profile: CampaignProfile; run: CampaignRunState; reward: CampaignReward } {
+  const boss = run.floor % 5 === 0;
+  const classBonus = profile.selectedClass === 'prospector' ? 1.2 : 1;
+  const relicBonus = profile.equippedRelic === 'mithril-pickaxe' ? 1.2 : 1;
+  const baseGold =
+    10 +
+    puzzle.size +
+    run.floor * 2 +
+    (puzzle.difficulty === 'difficile' ? 8 : 0) +
+    (boss ? 25 : 0);
+  const gold = Math.round(
+    baseGold * classBonus * relicBonus * run.rewardMultiplier
+  );
+  const bossSigils = boss ? 1 : 0;
+
+  return {
+    profile: {
+      ...profile,
+      gold: profile.gold + gold,
+      bestFloor: Math.max(profile.bestFloor, run.floor + 1),
+      bossSigils: profile.bossSigils + bossSigils,
+    },
+    run: {
+      ...run,
+      floor: run.floor + 1,
+      hearts: Math.min(run.maxHearts, run.hearts + 1),
+      freeHints:
+        profile.selectedClass === 'runecaster'
+          ? Math.max(run.freeHints, 1)
+          : run.freeHints,
+      rewardMultiplier: 1,
+      betweenFloors: true,
+    },
+    reward: { gold, bossSigils, floor: run.floor, boss },
+  };
+}
+
 export const CAMPAIGN_BOOST_COSTS: Record<CampaignBoostId, number> = {
   'rune-hint': 25,
   'iron-ward': 35,
