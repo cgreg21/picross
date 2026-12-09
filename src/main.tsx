@@ -1,4 +1,8 @@
 import {createRoot} from 'react-dom/client';
+import '@fontsource-variable/pixelify-sans';
+import '@fontsource/chakra-petch/500.css';
+import '@fontsource/chakra-petch/600.css';
+import '@fontsource/chakra-petch/700.css';
 import App from './App.tsx';
 import {PWA_UPDATE_READY_EVENT} from './utils/pwaUpdates';
 import './index.css';
@@ -10,7 +14,7 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker
       .register(`${import.meta.env.BASE_URL}sw.js`)
-      .then(async (registration) => {
+      .then((registration) => {
         let hadController = hadControllerAtStartup;
         let reloading = false;
         navigator.serviceWorker.addEventListener('controllerchange', () => {
@@ -56,27 +60,6 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
         document.addEventListener('visibilitychange', checkForUpdate);
         window.addEventListener('online', checkForUpdate);
         checkForUpdate();
-
-        await navigator.serviceWorker.ready;
-        const worker =
-          navigator.serviceWorker.controller ?? registration.active;
-        if (!worker) return;
-
-        const basePath = new URL(
-          import.meta.env.BASE_URL,
-          window.location.origin
-        ).pathname;
-        const cachedAssets = performance
-          .getEntriesByType('resource')
-          .map(({ name }) => new URL(name, window.location.href))
-          .filter(
-            (url) =>
-              url.origin === window.location.origin &&
-              url.pathname.startsWith(basePath) &&
-              /\.(js|css|png|svg|webp|woff2)$/.test(url.pathname)
-          )
-          .map((url) => url.href);
-        worker.postMessage({ type: 'CACHE_ASSETS', urls: cachedAssets });
       })
       .catch((error: unknown) => {
         console.error('Kurogrid service worker registration failed.', error);
