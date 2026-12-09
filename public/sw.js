@@ -1,20 +1,30 @@
 const CACHE_NAME = 'kurogrid-pwa-__KUROGRID_BUILD_ID__';
 const APP_SCOPE = new URL(self.registration.scope);
 const APP_ENTRY = new URL('./', APP_SCOPE).href;
-const APP_FILES = [
-  APP_ENTRY,
-  new URL('manifest.webmanifest', APP_SCOPE).href,
-  new URL('icons/kurogrid-192.png', APP_SCOPE).href,
-  new URL('icons/kurogrid-512.png', APP_SCOPE).href,
-  new URL('icons/kurogrid-maskable-512.png', APP_SCOPE).href,
-];
-const MAX_RUNTIME_ENTRIES = 100;
+const PRECACHE_MANIFEST = new URL('precache-manifest.json', APP_SCOPE).href;
+const APP_FILES = [APP_ENTRY, new URL('manifest.webmanifest', APP_SCOPE).href];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches
-      .open(CACHE_NAME)
-      .then((cache) => cache.addAll(APP_FILES))
+    (async () => {
+      const response = await fetch(PRECACHE_MANIFEST, { cache: 'no-store' });
+      if (!response.ok) {
+        throw new Error(`Unable to load offline asset manifest: ${response.status}`);
+      }
+
+      const files = await response.json();
+      if (!Array.isArray(files) || !files.every((file) => typeof file === 'string')) {
+        throw new Error('Invalid offline asset manifest.');
+      }
+
+      const assets = files.map((file) => new URL(file, APP_SCOPE)).filter((url) =>
+        url.origin === APP_SCOPE.origin &&
+        url.pathname.startsWith(APP_SCOPE.pathname)
+      );
+      const urls = [...new Set([...APP_FILES, PRECACHE_MANIFEST, ...assets].map(String))];
+      const cache = await caches.open(CACHE_NAME);
+      await cache.addAll(urls);
+    })()
   );
 });
 
@@ -36,35 +46,17 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('message', (event) => {
   if (event.data?.type === 'SKIP_WAITING') {
     event.waitUntil(self.skipWaiting());
-    return;
   }
-
-  if (event.data?.type !== 'CACHE_ASSETS' || !Array.isArray(event.data.urls)) {
-    return;
-  }
-
-  const assetUrls = event.data.urls.filter((value) => {
-    if (typeof value !== 'string') return false;
-    const url = new URL(value, APP_SCOPE);
-    return (
-      url.origin === APP_SCOPE.origin &&
-      url.pathname.startsWith(APP_SCOPE.pathname)
-    );
-  });
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(assetUrls))
-  );
 });
 
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   const requestUrl = new URL(request.url);
-  const scopeUrl = new URL(self.registration.scope);
 
   if (
     request.method !== 'GET' ||
-    requestUrl.origin !== scopeUrl.origin ||
-    !requestUrl.pathname.startsWith(scopeUrl.pathname)
+    requestUrl.origin !== APP_SCOPE.origin ||
+    !requestUrl.pathname.startsWith(APP_SCOPE.pathname)
   ) {
     return;
   }
@@ -91,15 +83,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  if (
-    !['script', 'style', 'image', 'font', 'manifest'].includes(
-      request.destination
-    ) &&
-    !requestUrl.pathname.endsWith('/manifest.webmanifest')
-  ) {
-    return;
-  }
-
   event.respondWith(
     (async () => {
       const cache = await caches.open(CACHE_NAME);
@@ -109,10 +92,6 @@ self.addEventListener('fetch', (event) => {
       const response = await fetch(request);
       if (response.ok && response.type === 'basic') {
         await cache.put(request, response.clone());
-        const keys = await cache.keys();
-        if (keys.length > MAX_RUNTIME_ENTRIES) {
-          await cache.delete(keys[0]);
-        }
       }
       return response;
     })()
