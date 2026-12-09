@@ -1,6 +1,13 @@
 import * as assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
-import { CampaignFloorSave, loadCampaignFloorSave } from './storage';
+import {
+  CampaignFloorSave,
+  CampaignRunState,
+  loadCampaignFloorSave,
+  loadCampaignRun,
+  saveCampaignFloor,
+  saveCampaignRun,
+} from './storage';
 
 const size = 5;
 const emptyLine = [0];
@@ -65,6 +72,41 @@ describe('loadCampaignFloorSave', () => {
     corrupted.puzzle.metrics.passes = 0;
     localStorage.setItem('kurogrid_campaign_floor_v1', JSON.stringify(corrupted));
 
+    assert.equal(loadCampaignFloorSave(2), null);
+  });
+});
+
+
+const validRun: CampaignRunState = {
+  floor: 3,
+  hearts: 2,
+  maxHearts: 3,
+  freeHints: 1,
+  wardCharges: 0,
+  rewardMultiplier: 1,
+  betweenFloors: false,
+};
+
+describe('campaign run persistence', () => {
+  it('restores a run in progress', () => {
+    saveCampaignRun(validRun);
+    assert.deepEqual(loadCampaignRun(), validRun);
+  });
+
+  it('restores a run between floors', () => {
+    const betweenFloors = { ...validRun, floor: 4, betweenFloors: true };
+    saveCampaignRun(betweenFloors);
+    assert.deepEqual(loadCampaignRun(), betweenFloors);
+  });
+
+  it('rejects invalid run resources', () => {
+    saveCampaignRun({ ...validRun, hearts: 4 });
+    assert.equal(loadCampaignRun(), null);
+  });
+
+  it('clears the previous floor save when moving to the next floor', () => {
+    saveCampaignFloor(validSave);
+    saveCampaignFloor(null);
     assert.equal(loadCampaignFloorSave(2), null);
   });
 });
