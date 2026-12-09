@@ -80,21 +80,11 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
     >
       <div className="relative max-w-md w-full nine-slice-panel overflow-hidden">
         <div className="max-h-[86vh] overflow-y-auto">
-        {/* Atmospheric Dwarven Great Forge Banner */}
-        <div className="relative h-28 w-full bg-[#0B0E14]">
-          <PixelSprite
-            src={PIXEL_ASSETS.sanctum}
-            alt="Grande forge souterraine des Nains en pixel-art"
-            className="w-full h-full"
-          />
-          <div
-            className="absolute inset-0 bg-gradient-to-t from-[#141A26] via-[#141A26]/45 to-transparent"
-            aria-hidden="true"
-          />
+        <div className="relative h-12 w-full bg-[#0B0E14]">
           <button
             type="button"
             onClick={onCloseInspect}
-            className="absolute top-3 right-3 min-h-[40px] min-w-[40px] flex items-center justify-center text-[#E2E8F0] hover:text-white nine-slice-btn-iron transition-colors"
+            className="absolute top-1 right-3 min-h-[40px] min-w-[40px] flex items-center justify-center text-[#E2E8F0] hover:text-white nine-slice-btn-iron transition-colors"
             aria-label="Fermer"
           >
             <PixelCrossIcon className="w-4 h-4" />
@@ -105,7 +95,7 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
           className="h-1.5 w-full dwarf-frieze-strip"
         />
 
-        <div className="px-4 sm:px-5 pb-5 -mt-6 relative">
+        <div className="px-4 sm:px-5 pb-5 pt-4 relative">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <div className="dwarf-victory-relic w-14 h-14 overflow-hidden bg-[#0B0E14] shrink-0 shadow-lg">
