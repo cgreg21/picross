@@ -1,4 +1,4 @@
-import { CellState, Difficulty, GridSize, PicrossPuzzle } from './picross';
+import { CellState, Difficulty, extractClues, GridSize, PicrossPuzzle } from './picross';
 
 export interface PuzzleRecord {
   id: string;
@@ -269,6 +269,7 @@ export function loadCampaignFloorSave(floor: number): CampaignFloorSave | null {
       (puzzle.totalFilled ?? -1) < 0 ||
       !puzzle.metrics ||
       !Number.isSafeInteger(puzzle.metrics.passes) ||
+      puzzle.metrics.passes < 1 ||
       !Number.isFinite(puzzle.metrics.firstPassRatio) ||
       puzzle.metrics.firstPassRatio < 0 ||
       puzzle.metrics.firstPassRatio > 1 ||
@@ -283,6 +284,15 @@ export function loadCampaignFloorSave(floor: number): CampaignFloorSave | null {
       !parsed.undoStack.every((grid) => isCellGrid(grid, puzzle.size)) ||
       !Array.isArray(parsed.redoStack) ||
       !parsed.redoStack.every((grid) => isCellGrid(grid, puzzle.size))
+    ) {
+      return null;
+    }
+
+    const expectedClues = extractClues(puzzle.solution);
+    if (
+      puzzle.totalFilled !== expectedClues.totalFilled ||
+      JSON.stringify(puzzle.rowClues) !== JSON.stringify(expectedClues.rowClues) ||
+      JSON.stringify(puzzle.colClues) !== JSON.stringify(expectedClues.colClues)
     ) {
       return null;
     }
