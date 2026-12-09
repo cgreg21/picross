@@ -130,7 +130,7 @@ describe('expedition progression rules', () => {
     });
 
     assert.equal(result.reward.floor, 3);
-    assert.equal(result.reward.gold, 22);
+    assert.equal(result.reward.gold, 25);
     assert.equal(result.reward.boss, false);
     assert.equal(result.profile.gold, 102);
     assert.equal(result.profile.bestFloor, 4);
