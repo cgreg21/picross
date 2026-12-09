@@ -227,24 +227,51 @@ function isCellGrid(value: unknown, size: number): value is CellState[][] {
   );
 }
 
+function isClueList(value: unknown, size: number): value is number[][] {
+  return (
+    Array.isArray(value) &&
+    value.length === size &&
+    value.every(
+      (line) =>
+        Array.isArray(line) &&
+        line.length > 0 &&
+        line.every(
+          (clue) => Number.isSafeInteger(clue) && clue >= 0 && clue <= size
+        )
+    )
+  );
+}
+
 export function loadCampaignFloorSave(floor: number): CampaignFloorSave | null {
   try {
     const raw = localStorage.getItem(CAMPAIGN_FLOOR_KEY);
     if (!raw) return null;
+
     const parsed = JSON.parse(raw) as Partial<CampaignFloorSave>;
     const puzzle = parsed.puzzle;
     if (
       parsed.floor !== floor ||
       !puzzle ||
+      typeof puzzle.id !== 'string' ||
       !([5, 10, 15, 20].includes(puzzle.size)) ||
       !(['facile', 'moyen', 'difficile'].includes(puzzle.difficulty)) ||
       !Array.isArray(puzzle.solution) ||
       puzzle.solution.length !== puzzle.size ||
-      !puzzle.solution.every((row) => Array.isArray(row) && row.length === puzzle.size && row.every((cell) => typeof cell === 'boolean')) ||
-      !Array.isArray(puzzle.rowClues) ||
-      puzzle.rowClues.length !== puzzle.size ||
-      !Array.isArray(puzzle.colClues) ||
-      puzzle.colClues.length !== puzzle.size ||
+      !puzzle.solution.every(
+        (row) =>
+          Array.isArray(row) &&
+          row.length === puzzle.size &&
+          row.every((cell) => typeof cell === 'boolean')
+      ) ||
+      !isClueList(puzzle.rowClues, puzzle.size) ||
+      !isClueList(puzzle.colClues, puzzle.size) ||
+      !Number.isSafeInteger(puzzle.totalFilled) ||
+      (puzzle.totalFilled ?? -1) < 0 ||
+      !puzzle.metrics ||
+      !Number.isSafeInteger(puzzle.metrics.passes) ||
+      !Number.isFinite(puzzle.metrics.firstPassRatio) ||
+      puzzle.metrics.firstPassRatio < 0 ||
+      puzzle.metrics.firstPassRatio > 1 ||
       !isCellGrid(parsed.playerGrid, puzzle.size) ||
       !Number.isSafeInteger(parsed.elapsedSeconds) ||
       (parsed.elapsedSeconds ?? -1) < 0 ||
@@ -259,6 +286,7 @@ export function loadCampaignFloorSave(floor: number): CampaignFloorSave | null {
     ) {
       return null;
     }
+
     return parsed as CampaignFloorSave;
   } catch {
     return null;
