@@ -23,6 +23,8 @@ export interface PlayerPreferences {
   autoCheck: boolean;
   autoCrossCompleted: boolean;
   soundEnabled: boolean;
+  musicEnabled: boolean;
+  musicVolume: number;
 }
 
 export type CampaignClassId = 'prospector' | 'warden' | 'runecaster';
@@ -154,6 +156,8 @@ const DEFAULT_PREFS: PlayerPreferences = {
   autoCheck: true,
   autoCrossCompleted: true,
   soundEnabled: true,
+  musicEnabled: true,
+  musicVolume: 0.25,
 };
 
 const DEFAULT_CAMPAIGN: CampaignProfile = {
@@ -433,6 +437,10 @@ export function loadPreferences(): PlayerPreferences {
       autoCheck: parsed.autoCheck ?? true,
       autoCrossCompleted: parsed.autoCrossCompleted ?? true,
       soundEnabled: parsed.soundEnabled ?? true,
+      musicEnabled: parsed.musicEnabled ?? true,
+      musicVolume: typeof parsed.musicVolume === 'number' && Number.isFinite(parsed.musicVolume)
+        ? Math.min(1, Math.max(0, parsed.musicVolume))
+        : 0.25,
     };
   } catch {
     return DEFAULT_PREFS;
