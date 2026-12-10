@@ -121,6 +121,12 @@ export default function App() {
   const [soundEnabled, setSoundEnabled] = useState<boolean>(
     initialPrefs.soundEnabled
   );
+  const [musicEnabled, setMusicEnabled] = useState<boolean>(
+    initialPrefs.musicEnabled
+  );
+  const [musicVolume, setMusicVolume] = useState<number>(
+    initialPrefs.musicVolume
+  );
   const [campaignProfile, setCampaignProfile] = useState<CampaignProfile>(() =>
     loadCampaignProfile()
   );
@@ -192,6 +198,7 @@ export default function App() {
     useState<ServiceWorker | null>(null);
 
   const victoryTimeoutRef = useRef<number | null>(null);
+  const musicRef = useRef<HTMLAudioElement | null>(null);
   const dismissedUpdateWorkerRef = useRef<ServiceWorker | null>(null);
 
   const enterPlayTab = useCallback(() => {
@@ -234,6 +241,16 @@ export default function App() {
     setSoundEnabled(nextEnabled);
   }, [soundEnabled]);
 
+  const toggleMusic = useCallback(() => {
+    const nextEnabled = !musicEnabled;
+    setMusicEnabled(nextEnabled);
+    if (nextEnabled) {
+      void musicRef.current?.play().catch(() => undefined);
+    } else {
+      musicRef.current?.pause();
+    }
+  }, [musicEnabled]);
+
   const applyPwaUpdate = useCallback(() => {
     waitingServiceWorker?.postMessage({ type: PWA_SKIP_WAITING_MESSAGE });
   }, [waitingServiceWorker]);
@@ -244,14 +261,41 @@ export default function App() {
   }, [waitingServiceWorker]);
 
   useEffect(() => {
-    const unlockAudio = () => soundEngine.unlock();
+    const music = new Audio(
+      'https://opengameart.org/sites/default/files/The_Old_Tower_Inn.mp3'
+    );
+    music.loop = true;
+    music.preload = 'none';
+    musicRef.current = music;
+
+    const unlockAudio = () => {
+      soundEngine.unlock();
+      if (musicEnabled && music.paused) {
+        void music.play().catch(() => undefined);
+      }
+    };
     window.addEventListener('pointerdown', unlockAudio);
     window.addEventListener('keydown', unlockAudio);
     return () => {
       window.removeEventListener('pointerdown', unlockAudio);
       window.removeEventListener('keydown', unlockAudio);
+      music.pause();
+      music.removeAttribute('src');
+      music.load();
+      musicRef.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    const music = musicRef.current;
+    if (!music) return;
+    music.volume = musicVolume;
+    if (!musicEnabled) {
+      music.pause();
+      return;
+    }
+    void music.play().catch(() => undefined);
+  }, [musicEnabled, musicVolume]);
 
   useEffect(() => {
     const showUpdate = (worker: ServiceWorker | null | undefined) => {
@@ -289,8 +333,10 @@ export default function App() {
       autoCheck,
       autoCrossCompleted,
       soundEnabled,
+      musicEnabled,
+      musicVolume,
     });
-  }, [size, difficulty, autoCheck, autoCrossCompleted, soundEnabled]);
+  }, [size, difficulty, autoCheck, autoCrossCompleted, soundEnabled, musicEnabled, musicVolume]);
 
   useEffect(() => {
     saveCampaignProfile(campaignProfile);
@@ -1393,9 +1439,13 @@ export default function App() {
               autoCheck={autoCheck}
               autoCrossCompleted={autoCrossCompleted}
               soundEnabled={soundEnabled}
+              musicEnabled={musicEnabled}
+              musicVolume={musicVolume}
               onToggleAutoCheck={() => setAutoCheck((prev) => !prev)}
               onToggleAutoCross={() => setAutoCrossCompleted((prev) => !prev)}
               onToggleSound={toggleSound}
+              onToggleMusic={toggleMusic}
+              onMusicVolumeChange={setMusicVolume}
             />
           </div>
         )}
