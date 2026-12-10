@@ -203,7 +203,6 @@ export default function App() {
 
   const startWithoutHint = useCallback(() => {
     setPrestartStep(null);
-    setCountdownSeconds(5);
   }, []);
 
   const startWithHint = useCallback(() => {
@@ -379,7 +378,6 @@ export default function App() {
     const timeout = window.setTimeout(() => {
       if (hintRevealIndex >= hintRevealPath.length) {
         setPrestartStep(null);
-        setCountdownSeconds(5);
         return;
       }
 
@@ -399,7 +397,6 @@ export default function App() {
           } révélées.`
         );
         setPrestartStep(null);
-        setCountdownSeconds(5);
       }
     }, 85);
 
