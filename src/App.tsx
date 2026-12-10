@@ -174,6 +174,8 @@ export default function App() {
     restoredFloorSave?.elapsedSeconds ?? 0
   );
   const [mistakes, setMistakes] = useState<number>(restoredFloorSave?.mistakes ?? 0);
+  const [normalHearts, setNormalHearts] = useState<number>(3);
+  const [normalDefeated, setNormalDefeated] = useState<boolean>(false);
   const [hintsUsed, setHintsUsed] = useState<number>(restoredFloorSave?.hintsUsed ?? 0);
   const [isSolved, setIsSolved] = useState<boolean>(false);
 
@@ -378,6 +380,7 @@ export default function App() {
     if (
       isSolved ||
       runFailed ||
+      normalDefeated ||
       showRulesModal ||
       showStatsModal ||
       prestartStep !== null ||
@@ -393,6 +396,7 @@ export default function App() {
   }, [
     isSolved,
     runFailed,
+    normalDefeated,
     showRulesModal,
     showStatsModal,
     prestartStep,
@@ -496,6 +500,8 @@ export default function App() {
       setHintRevealIndex(0);
       setCountdownSeconds(null);
       setMistakes(0);
+      setNormalHearts(3);
+      setNormalDefeated(false);
       setHintsUsed(0);
       setIsSolved(false);
       setRunFailed(false);
@@ -525,6 +531,8 @@ export default function App() {
     setHintRevealIndex(0);
     setCountdownSeconds(null);
     setMistakes(0);
+    setNormalHearts(3);
+    setNormalDefeated(false);
     setHintsUsed(0);
     setIsSolved(false);
     setRunFailed(false);
@@ -699,6 +707,7 @@ export default function App() {
     ) => {
       if (
         isSolved ||
+        normalDefeated ||
         prestartStep !== null ||
         countdownSeconds !== null ||
         updates.length === 0
@@ -795,6 +804,13 @@ export default function App() {
 
       if (newMistakes > 0) {
         setMistakes((prev) => prev + newMistakes);
+        if (!campaignRun) {
+          setNormalHearts((remaining) => {
+            const next = Math.max(0, remaining - newMistakes);
+            if (next === 0) setNormalDefeated(true);
+            return next;
+          });
+        }
       } else if (completedRowIdx !== null) {
         setFeedbackMessage(`Ligne ${completedRowIdx + 1} forgée.`);
       } else if (completedColIdx !== null) {
@@ -843,6 +859,7 @@ export default function App() {
     },
     [
       isSolved,
+      normalDefeated,
       prestartStep,
       countdownSeconds,
       playerGrid,
@@ -1356,21 +1373,19 @@ export default function App() {
           </nav>
 
           <div
-            aria-label="Chronomètre et erreurs"
+            aria-label="Chronomètre et cœurs"
             className="flex flex-col items-end justify-center font-mono tabular-nums leading-tight whitespace-nowrap shrink-0"
           >
             <span className="text-base sm:text-lg font-bold text-[#FDE68A]">
               {formatDuration(elapsedSeconds)}
             </span>
-            <span
-              className={`text-[11px] sm:text-xs ${
-                mistakes > 0
-                  ? 'font-bold text-[#F87171]'
-                  : 'text-[#94A3B8]'
-              }`}
-            >
-              {mistakes} {mistakes > 1 ? 'erreurs' : 'erreur'}
-            </span>
+            <div className="flex items-center gap-1" role="img" aria-label={`${campaignRun ? campaignRun.hearts : normalHearts} cœurs restants`}>
+              {Array.from({ length: campaignRun?.maxHearts ?? 3 }, (_, index) => (
+                <span key={index} aria-hidden="true" className={`text-base leading-none ${index < (campaignRun?.hearts ?? normalHearts) ? 'text-[#F87171]' : 'text-[#64748B]'}`}>
+                  {index < (campaignRun?.hearts ?? normalHearts) ? '♥' : '♡'}
+                </span>
+              ))}
+            </div>
           </div>
         </div>
         <div
@@ -1740,6 +1755,17 @@ export default function App() {
           }}
           onCloseInspect={() => setShowVictoryModal(false)}
         />
+      )}
+
+      {normalDefeated && !campaignRun && (
+        <div className="dwarf-modal-enter fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xs p-4" role="dialog" aria-modal="true" aria-labelledby="normal-defeat-title">
+          <div className="max-w-sm w-full p-5 text-center nine-slice-panel">
+            <PixelSprite src={PIXEL_ASSETS.dragon} alt="Dragon" className="mx-auto mb-3 w-16 h-16" />
+            <h2 id="normal-defeat-title" className="font-display text-xl font-bold text-[#FCA5A5]">Plus de cœurs !</h2>
+            <p className="mt-2 text-sm text-[#CBD5E1]">Les trois erreurs ont épuisé vos forces. Recommencez cette grille pour retenter votre chance.</p>
+            <button type="button" onClick={handleRestartCurrent} className="mt-5 min-h-11 w-full px-3 text-sm font-bold text-[#451A03] nine-slice-btn-gold">Recommencer</button>
+          </div>
+        </div>
       )}
 
       {runFailed && failedFloor !== null && (
