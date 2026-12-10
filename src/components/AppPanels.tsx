@@ -876,18 +876,26 @@ interface SettingsRulesPanelProps {
   autoCheck: boolean;
   autoCrossCompleted: boolean;
   soundEnabled: boolean;
+  musicEnabled: boolean;
+  musicVolume: number;
   onToggleAutoCheck: () => void;
   onToggleAutoCross: () => void;
   onToggleSound: () => void;
+  onToggleMusic: () => void;
+  onMusicVolumeChange: (volume: number) => void;
 }
 
 export const SettingsRulesPanel: React.FC<SettingsRulesPanelProps> = ({
   autoCheck,
   autoCrossCompleted,
   soundEnabled,
+  musicEnabled,
+  musicVolume,
   onToggleAutoCheck,
   onToggleAutoCross,
   onToggleSound,
+  onToggleMusic,
+  onMusicVolumeChange,
 }) => {
   return (
     <div className="space-y-4">
@@ -1017,10 +1025,10 @@ export const SettingsRulesPanel: React.FC<SettingsRulesPanelProps> = ({
             </div>
             <div>
               <div className="text-sm font-semibold text-[#F1F5F9]">
-                Sons et musiques
+                Effets sonores
               </div>
               <div className="text-xs text-[#94A3B8]">
-                Échos de la mine, du métal et des boss
+                Bruitages de la forge et des actions
               </div>
             </div>
           </div>
@@ -1036,6 +1044,39 @@ export const SettingsRulesPanel: React.FC<SettingsRulesPanelProps> = ({
             />
           </span>
         </button>
+
+        <div className="border-t border-[#64748B]/20 px-3 py-3 space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <div className="text-sm font-semibold text-[#F1F5F9]">Musique de fond</div>
+              <div className="text-xs text-[#94A3B8]">The Old Tower Inn · lecture en boucle</div>
+            </div>
+            <button
+              type="button"
+              onClick={onToggleMusic}
+              aria-pressed={musicEnabled}
+              aria-label={musicEnabled ? 'Désactiver la musique' : 'Activer la musique'}
+              className={`w-11 h-6 p-0.5 transition-colors shrink-0 ${musicEnabled ? 'bg-[#F59E0B]' : 'bg-[#1E2636]'}`}
+            >
+              <span className={`block w-5 h-5 bg-[#0B0E14] transition-transform ${musicEnabled ? 'translate-x-5' : 'translate-x-0'}`} />
+            </button>
+          </div>
+          <label className="flex items-center gap-3 text-xs text-[#CBD5E1]">
+            <span className="shrink-0">Volume</span>
+            <input
+              type="range"
+              min="0"
+              max="1"
+              step="0.05"
+              value={musicVolume}
+              onChange={(event) => onMusicVolumeChange(Number(event.currentTarget.value))}
+              disabled={!musicEnabled}
+              aria-label="Volume de la musique de fond"
+              className="w-full accent-[#F59E0B] disabled:opacity-40"
+            />
+            <span className="w-9 text-right tabular-nums">{Math.round(musicVolume * 100)}%</span>
+          </label>
+        </div>
       </div>
 
       <div className="relative p-3 sm:p-4 space-y-3 text-sm text-[#CBD5E1] leading-relaxed nine-slice-panel">
