@@ -166,6 +166,36 @@ describe('expedition progression rules', () => {
     );
   });
 
+  it('applies the relic and temporary reward multiplier', () => {
+    const boostedRun = { ...validRun, rewardMultiplier: 1.5 };
+    const boostedProfile = {
+      ...profile,
+      selectedClass: 'warden' as const,
+      equippedRelic: 'mithril-pickaxe' as const,
+    };
+    const result = resolveCampaignVictory(boostedRun, boostedProfile, {
+      size: 5,
+      difficulty: 'facile',
+    });
+
+    assert.equal(result.reward.gold, 38);
+    assert.equal(result.run.rewardMultiplier, 1);
+  });
+
+  it('restores a free hint for the runecaster after victory', () => {
+    const runecasterProfile = {
+      ...profile,
+      selectedClass: 'runecaster' as const,
+    };
+    const result = resolveCampaignVictory(
+      { ...validRun, freeHints: 0 },
+      runecasterProfile,
+      { size: 5, difficulty: 'facile' }
+    );
+
+    assert.equal(result.run.freeHints, 1);
+  });
+
   it('uses ward charges before removing hearts', () => {
     const result = applyCampaignMistakes(
       { ...validRun, hearts: 2, wardCharges: 1 },
