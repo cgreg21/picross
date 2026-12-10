@@ -182,6 +182,32 @@ describe('expedition progression rules', () => {
     assert.equal(result.run.rewardMultiplier, 1);
   });
 
+
+  it('persists a victory transition and clears the completed floor save', () => {
+    saveCampaignFloor(validSave);
+    const result = resolveCampaignVictory(validRun, profile, {
+      size: 5,
+      difficulty: 'facile',
+    });
+
+    saveCampaignRun(result.run);
+    saveCampaignFloor(null);
+
+    assert.deepEqual(loadCampaignRun(), result.run);
+    assert.equal(loadCampaignFloorSave(result.run.floor), null);
+  });
+
+  it('clears the run and floor save after defeat or abandonment', () => {
+    saveCampaignRun(validRun);
+    saveCampaignFloor(validSave);
+
+    saveCampaignRun(null);
+    saveCampaignFloor(null);
+
+    assert.equal(loadCampaignRun(), null);
+    assert.equal(loadCampaignFloorSave(validRun.floor), null);
+  });
+
   it('restores a free hint for the runecaster after victory', () => {
     const runecasterProfile = {
       ...profile,
