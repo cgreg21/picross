@@ -1049,7 +1049,7 @@ export const SettingsRulesPanel: React.FC<SettingsRulesPanelProps> = ({
           <div className="flex items-center justify-between gap-3">
             <div>
               <div className="text-sm font-semibold text-[#F1F5F9]">Musique de fond</div>
-              <div className="text-xs text-[#94A3B8]">The Old Tower Inn · lecture en boucle</div>
+              <div className="text-xs text-[#94A3B8]">The Old Tower Inn · RandomMind · CC0</div>
             </div>
             <button
               type="button"
