@@ -201,6 +201,8 @@ export default function App() {
 
   const victoryTimeoutRef = useRef<number | null>(null);
   const musicRef = useRef<HTMLAudioElement | null>(null);
+  const musicEnabledRef = useRef(musicEnabled);
+  musicEnabledRef.current = musicEnabled;
   const dismissedUpdateWorkerRef = useRef<ServiceWorker | null>(null);
 
   const enterPlayTab = useCallback(() => {
@@ -274,7 +276,7 @@ export default function App() {
       document.visibilityState === 'visible' && document.hasFocus();
 
     const resumeMusic = () => {
-      if (musicEnabled && isAppActive() && music.paused) {
+      if (musicEnabledRef.current && isAppActive() && music.paused) {
         void music.play().catch(() => undefined);
       }
     };
@@ -284,10 +286,11 @@ export default function App() {
       resumeMusic();
     };
 
-    document.addEventListener('visibilitychange', () => {
+    const handleVisibilityChange = () => {
       if (document.visibilityState === 'hidden') pauseMusic();
       else resumeMusic();
-    });
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
     window.addEventListener('blur', pauseMusic);
     window.addEventListener('focus', resumeMusic);
     window.addEventListener('pagehide', pauseMusic);
@@ -296,7 +299,7 @@ export default function App() {
     window.addEventListener('keydown', unlockAudio);
 
     return () => {
-      document.removeEventListener('visibilitychange', pauseMusic);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('blur', pauseMusic);
       window.removeEventListener('focus', resumeMusic);
       window.removeEventListener('pagehide', pauseMusic);
