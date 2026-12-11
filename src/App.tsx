@@ -270,15 +270,37 @@ export default function App() {
     music.preload = 'none';
     musicRef.current = music;
 
-    const unlockAudio = () => {
-      soundEngine.unlock();
-      if (musicEnabled && music.paused) {
+    const isAppActive = () =>
+      document.visibilityState === 'visible' && document.hasFocus();
+
+    const resumeMusic = () => {
+      if (musicEnabled && isAppActive() && music.paused) {
         void music.play().catch(() => undefined);
       }
     };
+    const pauseMusic = () => music.pause();
+    const unlockAudio = () => {
+      soundEngine.unlock();
+      resumeMusic();
+    };
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') pauseMusic();
+      else resumeMusic();
+    });
+    window.addEventListener('blur', pauseMusic);
+    window.addEventListener('focus', resumeMusic);
+    window.addEventListener('pagehide', pauseMusic);
+    window.addEventListener('pageshow', resumeMusic);
     window.addEventListener('pointerdown', unlockAudio);
     window.addEventListener('keydown', unlockAudio);
+
     return () => {
+      document.removeEventListener('visibilitychange', pauseMusic);
+      window.removeEventListener('blur', pauseMusic);
+      window.removeEventListener('focus', resumeMusic);
+      window.removeEventListener('pagehide', pauseMusic);
+      window.removeEventListener('pageshow', resumeMusic);
       window.removeEventListener('pointerdown', unlockAudio);
       window.removeEventListener('keydown', unlockAudio);
       music.pause();
@@ -292,7 +314,9 @@ export default function App() {
     const music = musicRef.current;
     if (!music) return;
     music.volume = musicVolume;
-    if (!musicEnabled) {
+    const isAppActive =
+      document.visibilityState === 'visible' && document.hasFocus();
+    if (!musicEnabled || !isAppActive) {
       music.pause();
       return;
     }
